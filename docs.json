@@ -42,7 +42,8 @@
           "start/install",
           "start/remote-access",
           "start/first-key",
-          "start/connect-an-agent"
+          "start/connect-an-agent",
+          "start/set-up-with-an-agent"
         ]
       },
       {
