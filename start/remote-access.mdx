@@ -177,6 +177,19 @@ link, then run the command again.
   own hostname for hours. Retry in [step 5](#probe-outside), never here.
 </Warning>
 
+One check before the command: run `tailscale serve status` and read what this
+machine already serves. The line that shows the machine's name with no port after
+it is the 443 slot — the slot the command below takes. Another program may hold
+it already. [OpenClaw](https://docs.openclaw.ai/gateway/tailscale), for example,
+can put its own dashboard there, and many people run it on the same machine as
+Postern. Because `serve` and `funnel` are last-command-wins per port, the command
+below takes the slot and the program that held it stops answering — with no
+error to that program. Postern cannot take a different slot: a hosted agent
+connects out on 443 only. So move the other program to another port first, in
+that program's own settings, and run `tailscale serve status` again to confirm
+the 443 slot is free. The two run side by side on one machine once each holds
+its own port.
+
 ```bash
 tailscale funnel --bg --https=443 http://127.0.0.1:8788
 tailscale funnel status
