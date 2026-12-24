@@ -1,36 +1,57 @@
 ---
-title: "Connect Google and Gmail"
-description: "Gmail with an app password. Calendar and contacts with your own Google Cloud app. The two parts are independent — do either one, or both."
+title: "Connect Google"
+description: "One app password gives Postern three read-only connections: mail, calendar and contacts. Google sign-in, with your own Google Cloud app, is the other way."
 ---
 
 <Info>
   **Before you start**
 
-  - **About 20 minutes.** 5 minutes for Gmail, 15 for calendar and contacts.
-  - **The Google account you want Postern to read.** Sign in to that one account first. Both secrets
-    below must belong to it.
-  - **Your password manager, open.** Google shows two secrets once each, in dialogs you can close by
-    accident.
-  - **Postern is running, and `http://localhost:8787` answers in the browser in front of you.**
-    Google sends the sign-in back to that address. If Postern runs on another machine, [set up
-    remote access](/start/remote-access#ssh-tunnel) first.
+  - **About 5 minutes by app password.** Google sign-in takes about 15 minutes more, and
+    you need it only for a reason in [Choose your path](#choose-your-path).
+  - **The Google account you want Postern to read.** Sign in to that one account first.
+    Every secret below must belong to it.
+  - **Your password manager, open.** Google shows each secret once, in a dialog you can
+    close by accident.
+  - **Never your Google password.** Postern asks for an app password that you make at
+    Google. It never asks for the password you sign in to Google with.
+  - **Postern is running, and the Console answers in the browser in front of you.**
+    Google sign-in sends you back to `http://localhost:8787`. If Postern runs on another
+    machine, [set up remote access](/start/remote-access#ssh-tunnel) first.
 </Info>
 
 ## Choose your path
 
-Gmail uses an app password. Calendar and contacts use a Google Cloud app you register yourself.
-Postern never asks Google for access to your mail, and the Cloud app you build below requests no
-Gmail permission. [Why Gmail uses a password instead of a Google
+One app password from Google gives Postern mail, calendar and contacts. You need no
+Google Cloud project for it. The other way is Google sign-in, with a Google Cloud app you
+register yourself. It reads calendar and contacts only, so mail always needs the app
+password. [Why mail never comes through Google
 sign-in](/reference/provider-sign-ins#what-each-provider-needs-and-why)
 
-Part A is the first 2 steps below. Part B is the 8 steps after them.
+Google does not promise app passwords for calendar and contacts. Google documents only
+Google sign-in for them. An app password opens them today, and Google can stop that
+without notice. If it does, keep mail on the app password and connect calendar and
+contacts with Google sign-in.
 
-| If you want… | Then |
+The two ways read different calendars. The app password reads every calendar the account
+lists. Google sign-in reads the main calendar only.
+
+The app password is the first 3 steps below. Google sign-in is the 8 steps after them.
+
+| If… | Then |
 |---|---|
-| mail | [Part A](#two-step-verification) — 2-Step Verification, then one app password. About 5 minutes. |
-| calendar and contacts | [Part B](#create-project) — one Google Cloud project, one OAuth client, one sign-in. About 15 minutes. |
-| all three | [Part A](#two-step-verification), then [Part B](#create-project). Neither part depends on the other. |
-| a Google Workspace account | Choose **External** in [Part B](#consent-screen). **Internal** appears only on Workspace accounts, and this page does not cover it. |
+| you want mail, calendar and contacts | [The app password](#two-step-verification): 2-Step Verification, one app password, one paste. About 5 minutes. |
+| your account cannot make an app password | [Google sign-in](#create-project). A work or school administrator can turn app passwords off, and an account in Advanced Protection cannot make one. Google sign-in then connects calendar and contacts. Postern cannot read that account's mail. |
+| Google refuses the app password for calendar or contacts | Keep mail on the app password. Connect the refused sector with [Google sign-in](#create-project). |
+| a second Google account | Postern connects one Google account by app password at a time. Connect the second account with [Google sign-in](#create-project). |
+| a Google Workspace account | Try [the app password](#two-step-verification) first. For Google sign-in, choose **External** in [the consent screen](#consent-screen). **Internal** appears only on Workspace accounts, and this page does not cover it. |
+
+<Warning>
+  Read each sector of a Google account by one way only. If both ways read the same calendar
+  or address book, an agent gets every event or contact twice. Postern cannot tell that two
+  connections are the same Google account, so it asks you. The second way starts no
+  sector that the first way already reads until you answer. The question is on the
+  [app password screen](#paste) and on [a paused sign-in connection](#grant-scopes).
+</Warning>
 
 <Steps>
 
@@ -45,9 +66,11 @@ Google offers app passwords only to accounts with 2-Step Verification on. While 
 `2-Step Verification is off`, the page in the next step does not exist, and the words **App
 passwords** appear nowhere in your Google Account. This changes your Google account, not Postern.
 
+2-Step Verification makes no password. You make the app password yourself, in the next step.
+
 </Step>
 
-<Step title="Create the app password and paste it into the Console" titleSize="h2" id="app-password">
+<Step title="Create the app password at Google" titleSize="h2" id="app-password">
 
 Open this address directly. The **Security and sign-in** page does not link to it.
 
@@ -59,60 +82,103 @@ myaccount.google.com/apppasswords
 The page heading reads **App passwords**. In the **App name** field, type `Postern`, then create it.
 
 Google opens a dialog headed **Generated app password**, under the line **Your app password for
-your device**. The password is 16 characters. The Console's own **App password** field shows the
+your device**. The password is 16 letters, in 4 groups of 4. The Console's own field shows the
 shape it expects: `xxxx xxxx xxxx xxxx`.
 
 <Warning>
-  Google shows those 16 characters once. Copy them before you press **Done** — nothing can show them
-  again. If the dialog closes first, delete that entry on the **App passwords** page and create
-  another. Nothing else changes.
+  Google shows those 16 letters once. Copy them before you press **Done**. Nothing can show
+  them again. If the dialog closes first, delete that entry on the **App passwords** page and
+  create another. Nothing else changes.
 
   Google's own note under the password, headed **How to use it**, carries the reason: "…this app
   password grants complete access to your Google Account." Keep it in your password manager.
 </Warning>
 
-Copy the 16 characters, then press **Done**.
+Copy the 16 letters, then press **Done**.
 
-<Frame caption="Google's App passwords page, with the Generated app password dialog open. The 16 characters are redacted here; yours are shown in full.">
+<Frame caption="Google's App passwords page, with the Generated app password dialog open. The 16 letters are redacted here; yours are shown in full.">
   <img src="/images/google-console-gmail-redacted.png" alt="Google's App passwords page, with the Generated app password dialog open over it. The dialog shows the 16-character password (redacted here), Google's note that this app password grants complete access to your Google Account, and a Done button. Behind it, the list of app passwords holds one named postern, and an App name field for a new one." />
 </Frame>
 
-In the Console, open **Sources** → **Add a source** → **Gmail**, or go straight to
-`http://localhost:8787/connect/gmail`. Type your full Gmail address into **Gmail address**, and the
-16 characters into **App password**. Spaces do not matter. Press **Connect Gmail**.
+</Step>
 
-The Gmail screen then reads that Gmail is connected, and the button changes to **Reconnect Gmail**.
-The connection appears under **Sources** as **mail**. Open it and press **Sync now** to force a
-first read. The connection reads **Awaiting first sync** until that lands, then **Last synced** and
-a time.
+<Step title="Paste the address and the app password into the Console" titleSize="h2" id="paste">
 
-<Frame caption="The Console's Gmail screen, captured on an already-connected source. On a first connection the button reads Connect Gmail. The numbered steps are from an older Console build.">
-  <img src="/images/google-apppasswords.png" alt="The Console's Gmail connect screen: a Gmail address field with the placeholder you@gmail.com, an App password field with the placeholder xxxx xxxx xxxx xxxx, and a footer that reads: envelopes only, bodies are fetched on demand, never stored." />
+<Warning>
+  Never type your Google password here. The field wants the 16 letters from the last step,
+  and its label says so: **App password (not your Google password)**. The Console refuses
+  anything else before it sends it anywhere, and it clears the field.
+</Warning>
+
+In the Console, open **Sources** → **Add a source** → **Google**, or go straight to
+`http://localhost:8787/connect/gmail`. The screen is headed **Google**, with the line
+`mail, calendar and contacts, by one app password` under it.
+
+Type your full Google address into **Google address**. Paste the 16 letters into **App
+password (not your Google password)**. Spaces are fine. Press **Connect with app password**.
+
+The button reads `Checking with Google…` while Postern tries the password for each of the 3
+sectors. Then the Console opens **Sources** and shows a note that starts `Google (app
+password) connected:`, followed by the sectors it connected. **Sources** lists **Google
+(app password)** with 3 connections under it: **Mail**, **Calendar** and **Contacts**.
+
+Each connection reads `never` under **Last synced** until its first sync lands. To sync one
+now, press **Manage →** on its row, then **Sync now**.
+
+<Frame caption="The Console's Google screen for an app password, before anything is typed.">
+  <img src="/images/google-apppasswords.png" alt="The Console's Google connect screen, headed Google, mail, calendar and contacts, by one app password. Left: three numbered steps under Make an app password yourself, with a link to this guide above them. Right: under Paste it here, the line This is not a Google sign-in. Never enter your Google password here. Then a Google address field with the placeholder you@gmail.com, an App password (not your Google password) field with the placeholder xxxx xxxx xxxx xxxx and the hint Spaces are fine, the button Connect with app password, the line that Google does not promise app passwords for calendar and contacts, and a link Connect with Google sign-in." />
 </Frame>
 
 <Note>
-  If the Console answers `A Gmail app password is 16 characters — check you copied all of it (spaces
-  are fine, they’re ignored).`, part of the password did not come across. Copy it again from the
-  dialog, or create a new app password.
+  **If Google sign-in already reads calendar or contacts here,** the form asks before it
+  sends anything: `Google sign-in already reads <sectors> here`. Postern puts the sectors in
+  place of `<sectors>`. Choose **No, another Google account. Read `<sectors>` with this app
+  password too.** for a different account, or **Yes, the same account. Leave `<sectors>` to
+  Google sign-in.** for the same one. Until you answer, the button stays off, with
+  `Answer the question above first.` under it.
 </Note>
+
+<Note>
+  **If Google refuses the app password for calendar or contacts,** mail still connects. The
+  Console stays on the screen, headed **What Google connected**, and shows `not connected`
+  beside the refused sector. A link under it connects that sector with Google sign-in.
+</Note>
+
+<Note>
+  **If you connected Gmail before Postern 0.2.0,** Postern reads your mail only. This screen
+  then offers **Add calendar and contacts**, with the app password Postern already holds. You
+  need no new password. Postern reads nothing new until you press it.
+</Note>
+
+The app password way ends here. Go to [Confirm it works](#confirm-it-works), unless you also
+need Google sign-in for a reason in [Choose your path](#choose-your-path).
 
 </Step>
 
-<Step title="Create a Cloud project" titleSize="h2" id="create-project">
+<Step title="Google sign-in: create a Cloud project" titleSize="h2" id="create-project">
 
-Everything in Part B happens inside one Google Cloud project. Stay in it for every step below.
+Google sign-in starts here. It reads calendar and contacts, never mail.
+
+<Warning>
+  If an app password already reads calendar or contacts here, Google sign-in starts that
+  sector paused. Postern asks you about it [after the sign-in](#grant-scopes). An agent that gets the same account by both ways gets every item
+  twice.
+</Warning>
+
+Everything in Google sign-in happens inside one Google Cloud project. Stay in it for every
+step below.
 
 Go to [console.cloud.google.com](https://console.cloud.google.com) and sign in as the account that
 will own the app. Open the project picker at the top of the page. Until you are inside a project it
 reads **Select a project**. Press **Create project**.
 
 The page heading reads **New Project**. **Project name** arrives prefilled with `My Project` and a
-number — replace it with a name you will recognise. Under the field Google prints `Project ID:` with
+number. Replace it with a name you will recognise. Under the field Google prints `Project ID:` with
 an identifier it generated, then `It cannot be changed later.` Leave **Parent resource** at
 `No organisation`. Press **Create**.
 
 Then reopen the picker and select the new project. Google does not always switch you into it. Once
-it has, the picker carries the project name on every page in this part.
+it has, the picker carries the project name on every page of Google sign-in.
 
 <Note>
   On an account's first visit to the Cloud console, Google opens a dialog headed `Welcome, <name>!`,
@@ -181,8 +247,8 @@ In the same project, open **Google Auth Platform** → **Clients** → **Create 
 you on a bar that reads **To create an OAuth client ID, you must first configure your consent
 screen**. Press **Configure consent screen** on that bar.
 
-The page heading reads **Project configuration**. It carries four numbered steps — **App
-Information**, **Audience**, **Contact Information** and **Finish** — with **Create** and **Cancel**
+The page heading reads **Project configuration**. It carries four numbered steps: **App
+Information**, **Audience**, **Contact Information** and **Finish**, with **Create** and **Cancel**
 at the bottom throughout. Google's older name for all this is the OAuth consent screen, and
 Postern's Console still uses that name.
 
@@ -236,7 +302,7 @@ one thing to do first.
 
 <Warning>
   Skip this step and Google refuses your own sign-in. While **Publishing status** is **Testing**,
-  only the accounts listed here may sign in — and a new app lists nobody, not even the account that
+  only the accounts listed here may sign in. A new app lists nobody, not even the account that
   created it. The step costs 10 seconds, and nothing after this page works without it.
 </Warning>
 
@@ -264,14 +330,17 @@ Under **Test users**, press **+ Add users**. Add the Google address you will sig
 
 <Step title="Create the OAuth client and paste in the redirect address" titleSize="h2" id="oauth-client">
 
-Google matches the redirect address character for character. Copy it from your own Console — do not
+Google matches the redirect address character for character. Copy it from your own Console. Do not
 type it, and do not copy it from this page. Postern builds that address from its own port, so the
 Console holds the only copy that stays true. [Why Postern pins the address, and never reads it off
 your browser](/reference/provider-sign-ins#the-redirect-address-is-pinned-inside-postern)
 
-Open the Console's Google screen in another tab: `http://localhost:8787/connect/google`. Its left
-column lists four numbered steps. The third reads *Create an OAuth client, type Web application —
-add this redirect URI, pasted exactly:*. Under it sits the address, with a **Copy** button beside it.
+Open the Console's Google sign-in screen in another tab: `http://localhost:8787/connect/google`. On
+the app password screen, the link **Connect with Google sign-in →** opens it too. The screen is
+headed **Google**, with the line `Google sign-in, with your own app` under it. Its left column
+lists four numbered steps under **Register your app**. The third reads *Create an OAuth client,
+type Web application, and paste this redirect URI:*. Under it sits the address, with a **Copy**
+button beside it.
 
 Press **Copy**. The button then reads **Copied**. On a stock install the address reads:
 
@@ -288,8 +357,8 @@ Type a name into **Name**, also required. It arrives prefilled with `Web client 
 reads "The name of your OAuth 2.0 client. This name is only used to identify the client in the
 console and will not be shown to end users."
 
-Under **Authorised redirect URIs** — the section whose note reads "For use with requests from a web
-server" — press **+ Add URI**. A field appears, labelled **URIs 1** and marked required, which shows
+Under **Authorised redirect URIs**, the section whose note reads "For use with requests from a web
+server", press **+ Add URI**. A field appears, labelled **URIs 1** and marked required, which shows
 `https://www.example.com` until you type. Paste the address you copied.
 
 Do not use **Authorised JavaScript origins** above it, whose note reads "For use with requests from a
@@ -327,11 +396,12 @@ Client IDs**. Either route reaches them.
 
 <Step title="Paste both halves into the Console and sign in" titleSize="h2" id="sign-in">
 
-Go back to the Console's Google screen (`http://localhost:8787/connect/google`). Under **Configure
-the app**, paste the client ID into **Client ID**, and the client secret into **Client secret**.
+Go back to the Console's Google sign-in screen (`http://localhost:8787/connect/google`). Under
+**Configure the app**, paste the client ID into **Client ID**, and the client secret into **Client
+secret**.
 
-Google needs both halves. With only the ID, the Console answers `Google is a confidential client —
-paste the client secret too, or the sign-in will be refused.`
+Google needs both halves. With only the ID, the Console answers `Paste the client secret too.
+Google refuses sign-in without it.`
 
 <Warning>
   Sign in as the address you added under **Test users**. Google refuses every other account,
@@ -348,20 +418,21 @@ paste the client secret too, or the sign-in will be refused.`
 
   Google prints whatever you typed into **App name**, so your own copy carries that name where this
   one reads `Postern`. Nothing was saved. Add the address under
-  [**Test users**](#test-users), then start again from the Console's Google screen.
+  [**Test users**](#test-users), then start again from the Console's Google sign-in screen.
 </Warning>
 
-Press **Save & sign in with Google**. The button reads `Redirecting...`, and Google's account chooser
+Press **Save & sign in with Google**. The button reads `Redirecting…`, and Google's account chooser
 opens in the same tab. The Console hands that tab over, so finish anything else you have open in it
 first.
 
-<Frame caption="The Console's Google screen, captured on an already-connected source. On a first connection the button reads Save & sign in with Google. The numbered steps are from an older Console build — the current one carries four, and the redirect address sits in the third.">
-  <img src="/images/google-console-card.png" alt="The Console's Google connect screen: numbered steps on the left to register the app, and a Client ID field with the placeholder ...apps.googleusercontent.com and a Client secret field with the placeholder GOCSPX-... on the right, under the heading Configure the app, above the connect button." />
+<Frame caption="The Console's Google sign-in screen, before anything is typed.">
+  <img src="/images/google-console-card.png" alt="The Console's Google sign-in screen, headed Google, Google sign-in, with your own app. Left: four numbered steps under Register your app, with a link to this guide above them; the third step carries the redirect address with a Copy button. Right: under Configure the app, a Client ID field with the placeholder …apps.googleusercontent.com and a Client secret field with the placeholder GOCSPX-…, the button Save & sign in with Google, a link Connect with an app password, and the line from this one consent, main calendar only. Mail connects only by app password." />
 </Frame>
 
 <Note>
-  If Google refuses, the Console puts you back on this Google screen with Google's own error code
-  beside the form. Fix it there — the steps and both fields are on that screen.
+  If Google refuses, the Console puts you back on its Google sign-in screen. It reads `Google did
+  not complete the sign-in.`, with Google's own error code under it. Fix it there: the steps and
+  both fields are on that screen.
 </Note>
 
 </Step>
@@ -384,31 +455,42 @@ reads **Select what Postern can access**.
 
 Postern asks for two permissions, and both are read-only:
 
-- **See and download your contacts.** — `contacts.readonly`
-- **See and download any calendar that you can access using your Google Calendar.** — `calendar.readonly`
+- **See and download your contacts.** (`contacts.readonly`)
+- **See and download any calendar that you can access using your Google Calendar.** (`calendar.readonly`)
 
 No Gmail permission appears, on this screen or anywhere else.
 
 <Warning>
   The checkboxes start empty, and Google lets you continue with none of them ticked. That sign-in
-  succeeds with no error and grants nothing. Postern saves the credential and creates no connection,
-  so the source looks half-connected and answers nothing.
+  succeeds at Google and grants nothing. Postern then creates no connection, and the Console reads
+  `Google (sign-in) signed in, but granted no sectors. Check the scopes on your app, then sign in
+  again.`
 </Warning>
 
 Tick **Select all**, then press **Continue**. **Cancel** sits beside it and abandons the sign-in.
 
-Google returns you to the Console's **Sources** screen. The one sign-in becomes two connections,
-**calendar** and **contacts**. [Why one sign-in creates two connections and not
+Google returns you to the Console's **Sources** screen, with a note that starts `Google
+(sign-in) connected`. **Sources** lists **Google (sign-in)** with two connections under it,
+**Calendar** and **Contacts**. [Why one sign-in creates two connections and not
 one](/reference/grants-and-sectors#which-sectors-a-sign-in-turns-on)
 
-Open either connection and press **Sync now** to force a first read. Each then shows a **Last
-synced** time.
+Open either connection and press **Sync now** to force a first read. Each then shows a time under
+**Last synced**.
+
+<Note>
+  **If an app password already reads calendar or contacts here,** the sign-in starts that
+  sector paused. The sign-in screen says so before you press, and the note on **Sources** reads
+  `<sectors> paused: Google (app password) already reads them. Open each to choose.` Open the
+  paused connection. A box headed **Also read by Google (app password)** asks the question. For
+  another Google account, press **Resume as another account**. For the same account, press
+  **Disconnect** on one of the two, or an agent sees each item twice.
+</Note>
 
 <Note>
   Finish the sign-in in one go, within 10 minutes after you press **Save & sign in with Google**. If
   you take longer, restart Postern, or reuse an old tab, Postern refuses the return trip and the
   browser shows `{"error":"invalid or expired state"}`. Postern stored nothing. Start again from the
-  Console's Google screen; you lose nothing.
+  Console's Google sign-in screen; you lose nothing.
 </Note>
 
 </Step>
@@ -416,10 +498,10 @@ synced** time.
 <Step title="Publish the app to end the weekly sign-in" titleSize="h2" id="publish">
 
 While **Publishing status** stays **Testing**, Google expires the app's access every 7 days. Calendar
-and contacts then stop until you sign in again.
+and contacts by Google sign-in then stop until you sign in again.
 
-To end that, open **Google Auth Platform** → **Audience** — the same page where you
-[added your test user](#test-users) — and press **Publish app** under **Publishing status**. Confirm
+To end that, open **Google Auth Platform** → **Audience**, the same page where you
+[added your test user](#test-users), and press **Publish app** under **Publishing status**. Confirm
 what Google asks for.
 
 {/* UNWITNESSED: what Google opens after Publish app, its controls, and the exact wording Publishing status takes afterwards. The Publish app button itself is captured on the Audience page (google-audience.png); nothing after the press is. Google's own documentation names the resulting status "In production", which is why that phrase is quoted as documentation below and not bolded as a label. Needed: one screenshot of the confirmation, and one of Publishing status after it. */}
@@ -439,54 +521,72 @@ one.
 
 ## Confirm it works
 
-- **Sources** lists three connections: **mail**, **calendar** and **contacts**.
-- Each of the three shows a **Last synced** time.
-- The Console's Gmail and Google screens read that the source is connected, and their buttons read
-  **Reconnect Gmail** and **Reconnect Google**.
-- In the project that owns your client, **Google Calendar API** and **People API** both read `Status`
-  **Enabled**. Each page carries **Disable API** at the top.
-- On **Google Auth Platform** → **Audience**, **User type** reads **External**, and **Test users**
-  lists the address you signed in as.
+- **Sources** lists **Google (app password)**, with **Mail**, **Calendar** and **Contacts** under
+  it.
+- Each of them shows a time under **Last synced**, not `never`.
+- On **Add a source**, the **Google** tile reads `connected`.
+- Google sign-in only: **Sources** lists **Google (sign-in)**, with **Calendar** and **Contacts**
+  under it. A paused one waits for your answer on its own page.
+- Google sign-in only: in the project that owns your client, **Google Calendar API** and **People
+  API** both read `Status` **Enabled**. Each page carries **Disable API** at the top.
+- Google sign-in only: on **Google Auth Platform** → **Audience**, **User type** reads
+  **External**, and **Test users** lists the address you signed in as.
 
 ## If something went wrong
 
 | What you see | What to do |
 |---|---|
+| `That is not a Google app password: those are 16 lowercase letters. Make one at myaccount.google.com/apppasswords.` | The field held something else, often the Google password itself. The Console sent nothing and cleared the field. Paste the 16 letters from Google. [Create the app password](#app-password) |
+| `Google did not accept this address and app password, and nothing was saved.`, with a numbered list of causes | Work down Google's list, most likely first. The first cause is the normal Google password in place of an app password. If the account cannot use app passwords, take Google sign-in. [Choose your path](#choose-your-path) |
+| `Google refused the app password for <sector>, so <sector> was not connected.` | Mail is connected, and the app password works. Connect that sector with [Google sign-in](#create-project). |
+| `Postern already holds an app password for another Google address`, and the rest of that sentence | Postern connects one Google account by app password at a time. Disconnect the connections of the account that is there, or connect the second account with [Google sign-in](#create-project). |
+| The **App passwords** page does not exist | 2-Step Verification is off. [Turn it on](#two-step-verification), then open `myaccount.google.com/apppasswords` directly. |
+| An agent gets every event or every contact twice | Both ways read the same Google account. Open one of the two connections for that sector and press **Disconnect**. |
 | `Access blocked: Postern has not completed the Google verification process`, with `Error 403: access_denied` under it | Your address is not listed as a test user, or you signed in as another account. Open **Google Auth Platform** → **Audience** → **+ Add users**, add it, save it, then sign in again from the Console. Google prints your own app name where this reads `Postern`. [Add yourself as a test user](#test-users) |
 | `OAuth access is restricted to the test users listed on your OAuth consent screen.` | The same cause, worded differently by Google. Add your address under **Test users**, then sign in again from the Console. [Add yourself as a test user](#test-users) |
 | **To create an OAuth client ID, you must first configure your consent screen** | The project has no consent screen yet. Press **Configure consent screen** on that bar. It opens the **Project configuration** wizard. [Set up the consent screen](#consent-screen) |
 | **Remember to configure the OAuth consent screen with information about your application.** | The same cause, on the **Credentials** page. The **Configure consent screen** button beside it opens the same wizard. [Set up the consent screen](#consent-screen) |
 | **Internal** is greyed out on the **Audience** step of the wizard | Hover **Internal**: "Because you're not a Google Workspace user, you can only make your app available to external (general audience) users." Choose **External**. Audience is required, and a skipped choice turns the step marker red with no message beside it. [Set up the consent screen](#consent-screen) |
-| Contacts stay empty while calendar works | You enabled the old **Contacts API**, whose `Service name` reads `contacts.googleapis.com`. Enable the **People API** as well. [Enable the two APIs](#enable-apis) |
-| A permission error on calendar or contacts right after a successful sign-in — the Console shows it as 403 | The two APIs are not enabled in the project that owns your client. Open that project's **APIs and services** → **Library**, enable **Google Calendar API** and **People API**, wait a minute or two, then press **Reconnect Google**. [Enable the two APIs](#enable-apis) |
-| Google refuses before any consent screen appears, and names the redirect URI | The address under **Authorised redirect URIs** does not match. Press **Copy** on the Console's Google screen, and replace the address on the client. [Create the OAuth client](#oauth-client) |
-| `{"error":"invalid or expired state"}` in the browser after you approve | The sign-in ran past 10 minutes, or Postern restarted, or you reused an old tab. Postern stored nothing. Start again from the Console's Google screen. [Paste both halves and sign in](#sign-in) |
-| The Console reads that Google is connected, but no **calendar** or **contacts** connection appears under **Sources** | You approved with no permission ticked. Press **Reconnect Google**, tick **Select all**, then press **Continue**. [Tick every permission](#grant-scopes) |
-| The sign-in finished at Google and the browser landed on nothing | `http://localhost:8787` did not answer in that browser, so Postern created no connection. Run the sign-in on the machine Postern runs on, or [set up remote access](/start/remote-access#ssh-tunnel) first, then start again from the Console's Google screen. |
+| Contacts by Google sign-in stay empty while calendar works | You enabled the old **Contacts API**, whose `Service name` reads `contacts.googleapis.com`. Enable the **People API** as well. [Enable the two APIs](#enable-apis) |
+| A permission error on calendar or contacts right after a successful sign-in, which the Console shows as 403 | The two APIs are not enabled in the project that owns your client. Open that project's **APIs and services** → **Library**, enable **Google Calendar API** and **People API**, wait a minute or two, then sign in again from the Console. [Enable the two APIs](#enable-apis) |
+| Google refuses before any consent screen appears, and names the redirect URI | The address under **Authorised redirect URIs** does not match. Press **Copy** on the Console's Google sign-in screen, and replace the address on the client. [Create the OAuth client](#oauth-client) |
+| `{"error":"invalid or expired state"}` in the browser after you approve | The sign-in ran past 10 minutes, or Postern restarted, or you reused an old tab. Postern stored nothing. Start again from the Console's Google sign-in screen. [Paste both halves and sign in](#sign-in) |
+| `Google (sign-in) signed in, but granted no sectors. Check the scopes on your app, then sign in again.` | You approved with no permission ticked. Sign in again from the Console's Google sign-in screen, tick **Select all**, then press **Continue**. [Tick every permission](#grant-scopes) |
+| The sign-in finished at Google and the browser landed on nothing | `http://localhost:8787` did not answer in that browser, so Postern created no connection. Run the sign-in on the machine Postern runs on, or [set up remote access](/start/remote-access#ssh-tunnel) first, then start again from the Console's Google sign-in screen. |
 
 ## What you have now
 
-Three connections: **mail** from Gmail, **calendar** and **contacts** from Google. Any agent you
-grant mail, calendar or contacts reads from them.
+By app password: 3 connections under **Google (app password)**, **Mail**, **Calendar** and
+**Contacts**. By Google sign-in: 2 connections under **Google (sign-in)**, **Calendar** and
+**Contacts**. Any agent you grant mail, calendar or contacts reads from them.
 
 For mail, Postern stores who sent it, the subject, the dates and the preview line. It never stores
-the message text — it fetches that when an agent asks for it. Gmail comes in over IMAP, the standard
-way mail apps read a mailbox, so your Gmail address is also the login.
+the message text. It fetches that when an agent asks for it. Mail comes in over IMAP, calendar over
+CalDAV and contacts over CardDAV, the standard ways that mail, calendar and contacts apps read an
+account.
 
-Calendar and contacts are read-only. Postern cannot change anything in them. [Why the Google
-connector can never act, whatever permission it holds](/reference/grants-and-sectors#which-sectors-an-agent-can-act-in)
+The app password reads every calendar the account lists. Google sign-in reads the main calendar
+only.
+
+Postern only reads. It cannot change anything in your mail, calendar or contacts. The app password
+itself can do more than read, so keep it as you keep a password. [Why the Google connector can never
+act, whatever permission it holds](/reference/grants-and-sectors#which-sectors-an-agent-can-act-in)
 
 What this costs you from here on:
 
-- While **Publishing status** stays **Testing**, you sign in again every 7 days. [Publish the
-  app](#publish) ends that.
+- Google does not promise app passwords for calendar and contacts. If Google stops them, those two
+  connections show an error, and mail goes on. Connect calendar and contacts with [Google
+  sign-in](#create-project) then.
+- While **Publishing status** stays **Testing**, Google sign-in needs a fresh sign-in every 7 days.
+  [Publish the app](#publish) ends that.
 - Revoke the app password or the Google sign-in at your Google Account, not in Postern. Each stops
   only its own connections, and a fresh sign-in overrides an earlier revocation.
-- Connect a source again and Postern replaces the saved credential rather than adds a second one.
-  First it makes you tick a box — **Yes — replace the stored credential.** on Gmail, **Yes —
-  replace the stored app and re-run consent.** on Google.
-- Postern encrypts the client secret and keeps it on your own machine. [Postern sends it only to
-  Google, only to ask for fresh access](/reference/provider-sign-ins#what-each-provider-needs-and-why)
+- Connect the same way again and Postern replaces the saved credential. It does not add a second one.
+  First it makes you tick a box: **Yes, replace the stored app password.** for the app password,
+  and **Yes — replace the stored app and re-run consent.** for Google sign-in.
+- Postern encrypts the app password and the client secret, and keeps them on your own machine.
+  [Postern sends the client secret only to Google, only to ask for fresh
+  access](/reference/provider-sign-ins#what-each-provider-needs-and-why)
 
 ## Next
 
@@ -496,6 +596,6 @@ What this costs you from here on:
     the machine Postern runs on
   </Card>
   <Card title="Connect Microsoft" href="/connect/microsoft">
-    your own Entra app · about 15 minutes · public client — no secret
+    your own Entra app · about 15 minutes · public client, no secret
   </Card>
 </Columns>
