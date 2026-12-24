@@ -96,7 +96,7 @@ can call any of them.
 
 | Verb | The clicks | What changes in the row | What the agent gets |
 |---|---|---|---|
-| **Revoke** | **Agents & keys** → the agent → **Revoke** → **Revoke the key** | Postern writes a revocation stamp. Repeat it and nothing further changes. | The key stops working at once, on both the agent port and the REST read mirror, and its live sessions are cut. |
+| **Revoke** | **Agents & keys** → the agent → **Revoke** → **Revoke the key** | Postern writes a revocation stamp. Repeat it and nothing further changes. | The key stops working at once, on both the agent port and the REST read mirror. Its live sessions are cut, and its open streams and saved requests end. |
 | **Rotate** | **Agents & keys** → the agent → **Rotate** → **Rotate the key** | New key hash, new sectors, new deadline, revocation cleared. The agent's name stays. | The old secret stops at once, and derived tokens are deleted. |
 | **Edit grants** | **Agents & keys** → the agent → tap a sector under **Grants** | Postern replaces the sector list. | The current session ends; the next one carries the new sectors. |
 | **Remove** | Revoke first, then **Remove** → **Remove the agent** | Postern deletes the row. | Nothing further. Its rows in the record survive. |
@@ -143,14 +143,23 @@ the rest, and this page will not guess at it.
 The REST read mirror re-resolves the presented key on every single request, so a
 revoked key fails on the next call.
 
-The agent port does not. It resolves the key once, at session start, and caches
-the sector list in memory against the session id. A revocation written later
-would never reach a session already open, so Postern pushes it instead. The
+So does the agent port on MCP revision `2026-07-28`, which has no session: a revoked
+key fails on its next request. On an older revision, the agent port resolves the key
+once, at session start, and caches the sector list in memory against the session id.
+A revocation written later would never reach a session already open, so Postern
+pushes it instead. The
 revoke route writes the row **first**. Then it evicts every cached session that
 belongs to that agent, across every mounted surface, and closes each session's
 transport. A sweep before the write would leave a window in which a fresh session
 binds to a not-yet-revoked row. A session halfway through its start at that
 instant is refused its binding, and the route reports how many it ended.
+
+A revoke also ends what the agent asked to be told. An open stream reads its key
+again before each look. The revoke makes the streams of this Postern process look at
+once, and a stream in another process ends at its next look. A saved request sends no
+wake-up after the revoke, and Postern tries to tell its callback address that it
+ended. A call already on its way still completes.
+[Stop the wake-ups](/reference/mcp-changes#stop-the-wake-ups).
 
 A hosted agent never holds the agent key. It holds a token that Postern's OAuth
 bridge issues and refreshes, and Postern joins the grant row every time it

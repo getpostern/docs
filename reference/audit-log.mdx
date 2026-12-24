@@ -66,11 +66,25 @@ Nothing records the call's own time.
 
 ## What gets a row
 
-**Agent calls — all seven tools.** `describe_context`, `get_schema`, `query`,
-`get_record`, `fetch_live`, `list_actions`, `invoke_action`. The agent port writes
-a row for every one, served or refused. The REST read mirror carries the five
-reads, and writes the same row for those. The agent key is never in any field, on
+**Agent calls: all eight tools.** `describe_context`, `get_schema`, `query`,
+`get_record`, `get_changes`, `fetch_live`, `list_actions`, `invoke_action`. The agent
+port writes a row for every one, served or refused. The REST read mirror carries the
+six reads, and writes the same row for those. The agent key is never in any field, on
 any branch.
+
+**The event methods.** An agent on MCP revision `2026-07-28` can ask to be told when
+something changed. [Be told what changed](/reference/mcp-changes). Each method writes
+rows under its own verb, served or refused:
+
+| Verb | What it was |
+|---|---|
+| `events_poll` | One poll. `result_count` is how many changes or connections it counted. |
+| `events_stream` | Two rows for each open stream: one when it opens, one when it ends, with the reason it ended. |
+| `events_subscribe` | A saved request, made or renewed. `args` holds the origin of the callback address, never its path and never the secret. |
+| `events_unsubscribe` | The agent removed a saved request. |
+| `events_deliver` | One call to a callback address. `args` holds the kind, the origin, the attempt and the result. |
+
+`events/list` writes no row.
 
 That covers a **sector** refusal on both surfaces. A refused **key** is the one
 asymmetry, and [what does not get a row](#what-does-not-get-a-row) has it.
@@ -89,6 +103,9 @@ Console paints that third state as **Errored**.
 | `set_sync_interval` | You changed how often Postern checks a source |
 | `set_plaid_app` · `delete_plaid_app` | You set or removed your own Plaid credentials |
 | `set_exposure` · `clear_exposure` | You set or cleared the public address |
+| `wake_pause` · `wake_resume` · `wake_remove` | You paused, resumed or removed an agent's saved request. Carries the request, the agent and the origin of its callback address, never its path |
+| `wake_end_stream` | You ended an agent's open stream. Carries the stream and the agent |
+| `set_private_origins` | You changed the list of private callback origins. Carries what you added and removed |
 | `finance.dedup.confirm` · `finance.dedup.unconfirm` | You merged or unmerged two finance rows |
 | `export` | Carries the sector if you narrowed it, and the row count — never the rows |
 | `erase` | Carries `{scope, connectionId?, sector?}` and the number of rows deleted. A failed erase is recorded too, with `outcome: "error"` |
@@ -99,6 +116,9 @@ Console paints that third state as **Errored**.
   It always writes a key that was presented and refused. It writes an anonymous
   probe that carries no key only when the OAuth bridge is on. A successful session
   start writes nothing; the first tool call is what appears.
+- `mcp_request`: the same refusal on MCP revision `2026-07-28`, which has no
+  `initialize`. Postern writes it for a refused key on any request, by the same
+  rules.
 - `oauth_token` — the bridge issued or refreshed a token for a hosted agent. An
   allowed row carries `{ grant: "authorization_code" | "refresh_token", clientId }`.
 - `ingest` — a device pushed records over a webhook. `agent_id` is null; an
@@ -106,7 +126,9 @@ Console paints that third state as **Errored**.
 
 Postern caps two kinds of refusal on the agent port, each at 30 a minute. Past the
 cap it counts them rather than records them. Refused `initialize` calls get the
-summary row `throttled: <n> initialize denials coalesced`. The bridge's cheap
+summary row `throttled: <n> initialize denials coalesced`, and refused
+`mcp_request` calls get `throttled: <n> stateless request denials coalesced`. Each
+has its own count. The bridge's cheap
 refusals — an unknown client, an address that does not match, a stale form — get
 `throttled: <n> further bridge denials suppressed`. Both land at the **start of the
 next window, and only if another refusal arrives**. So if the flood stops, the

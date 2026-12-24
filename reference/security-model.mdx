@@ -21,7 +21,7 @@ Each subject below has its own page.
 
 | Page | What it answers |
 |---|---|
-| [Which computers can reach Postern](/reference/ports) | The two ports, the `127.0.0.1:` prefix, what protects each route group, the push-ingest route, and reaching Postern from another network. |
+| [Which computers can reach Postern](/reference/ports) | The two ports, the `127.0.0.1:` prefix, what protects each route group, the push-ingest route, reaching Postern from another network, and what Postern connects out to. |
 | [The vault and the master key](/reference/vault) | What Postern encrypts, where the master key comes from, how to rotate it, and what `docker compose down -v` destroys. |
 | [Provider sign-ins](/reference/provider-sign-ins) | The pinned redirect address, what each provider needs and why, and the three credentials that behave like passwords. |
 | [Agent keys](/reference/agent-keys) | What a key is, the deadline it can carry, and the four operator verbs that end one. |
@@ -49,6 +49,12 @@ internet, can. The database gets no port at all.
 [Which computers can reach Postern](/reference/ports) carries both ports, what
 protects each route group, and the one line in `docker-compose.yml` the whole
 claim rests on.
+
+Postern also connects out to addresses that agents name, to tell them that something
+changed. An agent is not trusted, so Postern decides where such a call may go. The
+calls carry none of your data. They go only to public `https` addresses, or to private
+callback origins you list.
+[Calls to addresses that agents name](/reference/ports#calls-to-addresses-that-agents-name).
 
 Postern is open source, so you do not have to take any of this on trust.
 

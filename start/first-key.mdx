@@ -112,9 +112,11 @@ Press **Mint the key**. The reveal screen opens. Do four things on it, in this o
 3. Read **MCP endpoint**. That is the address on this computer, and it is the only address this
    screen ever shows. It still reads that way after you publish a public address. claude.ai and
    ChatGPT cannot reach it.
-4. Under **Connect config**, press **Copy config · key included**. Paste the whole object into your
-   agent's MCP config file — Claude Code's `.mcp.json`, Cursor's `mcp.json`. Then restart that agent.
-   The key is already in it, and there is nothing to fill in.
+4. Under **Connect config**, press **Copy config · key included**. The key is already in it, and there
+   is nothing to fill in. Paste the whole object into a Cursor `mcp.json` that stays on this computer.
+   Never paste it into a project's `.mcp.json`: people commit that file, and the key leaks with it.
+   For Claude Code, [run one command instead](/start/connect-an-agent#paste-and-restart). Then restart
+   that agent.
 
 <Note>
   Where the address should be, the card can print

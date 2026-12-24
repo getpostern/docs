@@ -182,7 +182,8 @@ docker compose stop                            # pause it; docker compose start 
 docker compose pull && docker compose up -d    # move to a newer image
 ```
 
-To hold one release instead of the newest, add `POSTERN_VERSION=v0.1.0` to `.env`.
+To hold one release instead of the newest, add its number to `.env`, with no `v` in front.
+`POSTERN_VERSION=0.1.0` holds release `v0.1.0`.
 
 </Step>
 

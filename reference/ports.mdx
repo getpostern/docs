@@ -1,6 +1,6 @@
 ---
 title: "Which computers can reach Postern"
-description: "The two ports Postern opens, the one line in docker-compose.yml that protects them, what guards each route group, and the one route the internet may reach."
+description: "The two ports Postern opens, the one line in docker-compose.yml that protects them, what guards each route group, the one route the internet may reach, and what Postern connects out to."
 ---
 
 <Info>
@@ -15,6 +15,9 @@ description: "The two ports Postern opens, the one line in docker-compose.yml th
     for the `app` service must begin `127.0.0.1:`.
   - **One route is meant to be reachable from outside.** The push-ingest route,
     and it carries its own secret.
+  - **Postern also connects out to addresses that agents name.** Those calls carry
+    none of your data, and strict rules decide where they may go.
+    [Calls to addresses that agents name](#calls-to-addresses-that-agents-name).
 </Info>
 
 ## The two ports, and the one Postern never opens
@@ -22,7 +25,7 @@ description: "The two ports Postern opens, the one line in docker-compose.yml th
 | Port | Carries | Reachable from | What protects it |
 |---|---|---|---|
 | 8787 — the Console port | the Console, the admin routes, the OAuth and Plaid routes, the audit read, the export, erase | this computer only | its address, and nothing else |
-| 8788 — the agent port | the tools an agent calls over MCP | this computer only, until you turn on remote access | an agent key on every call |
+| 8788 — the agent port | the tools and the event methods an agent calls over MCP | this computer only, until you turn on remote access | an agent key on every call |
 | Postgres | your synced rows | Postern only | it is not opened at all |
 
 The database gets no port in the compose file Postern ships. Only Postern reaches
@@ -94,8 +97,9 @@ Postern protects each one differently.
 Port 8788 is the agent port. MCP is the standard way AI assistants connect to
 outside tools. Postern speaks it, so Claude, ChatGPT and Cursor connect the same
 way. Every call carries a per-agent key in an `Authorization: Bearer` header, and
-Postern resolves it to a grant before anything runs. Postern refuses a missing,
-unknown or revoked key at the handshake, before any tool exists to call.
+Postern resolves it to a grant before anything runs. On MCP revision `2026-07-28`,
+Postern checks the key on every request. On an older revision, Postern refuses a
+missing, unknown or revoked key at the handshake, before any tool exists to call.
 
 Port 8788 is opened to this computer only. To let an agent reach it from
 elsewhere, go to Console → **Settings** → **Remote access**. Do not edit the
@@ -184,7 +188,7 @@ behind the `Host` check.
 
 Postern pulls from your sources. No source has to reach the machine Postern runs
 on, and Postern opens no port for one. The push-ingest route above is the
-exception.
+exception. Postern also calls addresses that agents name, below.
 
 Behind a strict outbound firewall, iCloud needs `*.icloud.com` and
 `imap.mail.me.com:993`. A fixed list of hostnames is not enough. Apple spreads
@@ -197,6 +201,56 @@ the app-specific password. That covers Apple's internal discovery hops too. It
 takes redirects one at a time, and it refuses any redirect that leaves
 `*.icloud.com` rather than send the password again. Postern requires HTTPS and
 refuses a downgrade to HTTP.
+
+### Calls to addresses that agents name
+
+An agent with a key can ask Postern to call an `https` address when something it
+asked about happens. That address is a callback address. So Postern now connects out
+to addresses it did not choose. The agent decides whether Postern calls, never where
+on your network it calls.
+
+- **Only `https`.** Postern checks the certificate against the name, and it follows
+  no redirect.
+- **Only public addresses.** At each signed call, Postern looks the name up once and
+  checks every address it gets. It refuses the signed call if any address is private
+  or special.
+  It then connects to those same addresses, so a name that changes in between
+  cannot slip past the check.
+- **Never these addresses.** Postern never calls loopback, the addresses of the
+  machine Postern runs on, link-local or cloud metadata addresses, or unspecified,
+  multicast and reserved addresses. No setting lifts this. Postern's own admin routes
+  trust loopback, and this rule keeps a signed call away from them.
+- **Your home network counts as private.** An address on any network that the machine
+  Postern runs on belongs to counts as private, even when it looks public. Inside a
+  container, Postern knows only the container's own networks.
+- **A private callback origin is off until you list it.** In the Console's
+  **Settings**, you can list exact `https://host:port` origins that may be on a
+  private network. That is for an agent on your own network with its own `https`
+  name. Plain `http` and every address in the line above stay refused, listed or not.
+- **Nothing goes out before the address agrees.** Postern first sends a signed
+  challenge. It saves the request only if the address answers it.
+- **Each key has its own budget.** A key gets 10 checks of a new address a minute,
+  300 a day, and 2 at once. No key ever spends the budget of another key.
+- **Each signed call has a bound.** It has 5 seconds in all, and Postern reads at most
+  4 KiB of the answer.
+
+A wake-up for changes carries counts, kinds of change, sectors, object keys and a
+position. A health wake-up carries each connection's id, its sector, its health word
+and a time. No signed call carries a value of your data, a label, a provider, an
+account or an error text. The agent reads the changes itself, with its own key.
+
+Postern encrypts the callback address and the agent's secret in the vault.
+The record, the logs and the Console show the origin only, because the path of an
+address can carry a token.
+
+One cost remains. A key can make Postern send a few hundred short `https` requests a
+day to public addresses that never agreed. Whoever holds the key
+may learn roughly whether something answered there. They learn nothing about your
+home network or the machine Postern runs on. To stop it, revoke the key.
+
+The Console lists every saved request, and the open streams of the Postern process
+that serves it. A revoke of the key ends them all.
+[Stop the wake-ups](/reference/mcp-changes#stop-the-wake-ups).
 
 ## Reaching Postern from another network
 

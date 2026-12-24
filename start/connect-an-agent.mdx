@@ -1,6 +1,6 @@
 ---
 title: "Connect an agent"
-description: "Paste one config block into Claude Code or Cursor. Claude Desktop needs a bridge. claude.ai and ChatGPT need a public address first."
+description: "Connect Claude Code with one command, or Cursor with one config block. Claude Desktop needs a bridge. claude.ai and ChatGPT need a public address first."
 ---
 
 <Info>
@@ -127,27 +127,32 @@ Use the address the Console prints, not the one above. Your port may differ.
 
 </Step>
 
-<Step title="Paste the block into your agent and restart it" titleSize="h2" id="paste-and-restart">
+<Step title="Put the key into your agent and restart it" titleSize="h2" id="paste-and-restart">
 
-Open your agent's MCP config file — Claude Code's `.mcp.json`, Cursor's `mcp.json`.
-Create the file if it is not there.
+<Warning>
+  Do not put your key in a project's `.mcp.json`. People commit that file with the
+  project, and the key leaks with it.
+</Warning>
 
-Paste the **whole block**, from the first `{` to the last `}`. Save it. Then quit the
-agent and start it again.
+**Cursor.** Open a Cursor `mcp.json` that stays on this computer, outside any project
+you commit. Create the file if it is not there. Paste the **whole block**, from the
+first `{` to the last `}`. Save it.
 
-Your agent now lists seven Postern tools: `describe_context`, `get_schema`, `query`,
-`get_record`, `fetch_live`, `list_actions` and `invoke_action`.
-
-**Claude Code takes the same thing as one command.** It writes your key into your
-shell history, which the pasted block avoids:
+**Claude Code.** Run this command instead of a config file. It writes your key into
+your shell history:
 
 ```bash
 claude mcp add --transport http postern http://localhost:8788/mcp --header "Authorization: Bearer <your-agent-key>"
 ```
 
-That command does not touch `.mcp.json`. Where it writes is `--scope`, and the
-default is `local` — the folder you run it in, and no other. Run it in the folder you
-work in, or pass `--scope user` or `--scope project`.
+Where it writes is `--scope`, and the default is `local`: the folder you run it in,
+and no other. Run it in the folder you work in. To reach Postern from every folder,
+add `--scope user`.
+
+Then quit the agent and start it again.
+
+Your agent now lists eight Postern tools: `describe_context`, `get_schema`, `query`,
+`get_record`, `get_changes`, `fetch_live`, `list_actions` and `invoke_action`.
 
 <Note>
   Your agent runs on a different computer from Postern, and the connection fails or
@@ -254,7 +259,7 @@ machine. [Connect ChatGPT](/connect/chatgpt) walks it end to end.
 
 ## Confirm it works
 
-- Your agent lists seven Postern tools after the restart.
+- Your agent lists eight Postern tools after the restart.
 - You type `What context can you reach?` into the agent. It answers with the sectors
   you ticked for that key, and how fresh each connection is — and nothing outside them.
 - Console → **The ledger** shows a new row: your agent's name under **Who**,
@@ -266,7 +271,7 @@ machine. [Connect ChatGPT](/connect/chatgpt) walks it end to end.
 
 | What you see | What to do |
 |---|---|
-| Your agent lists no Postern tools after the restart | Check three things. You pasted the whole block, from the first `{` to the last `}`. You deleted the angle brackets around `<your-agent-key>`. You quit the agent and started it again, rather than reload a window. [Paste the block and restart it](#paste-and-restart). |
+| Your agent lists no Postern tools after the restart | Check three things. You pasted the whole block, from the first `{` to the last `}`. You deleted the angle brackets around `<your-agent-key>`. You quit the agent and started it again, rather than reload a window. [Put the key into your agent and restart it](#paste-and-restart). |
 | `This gateway isn’t serving MCP, so it has no address to point an agent at. Set MCP_HTTP_PORT on the box and restart it.` | Open `.env` beside `docker-compose.yml`. Add the line `MCP_HTTP_PORT=8788`. Save it. In that same folder, run `docker compose up -d`. [Copy the config block](#connect-config). |
 | The agent connects, and every read comes back denied | That key opens no sectors. Console → **Agents & keys** → the agent's name → tap a sector under **Grants**. The key does not change; the agent's session ends there, so connect it again. [Check what your key opens](#agent-key). |
 | The agent answers empty, and Console → **The ledger** shows no new row | Nothing reached Postern. An agent can describe a call it never made, so trust the record over the answer. A key that arrived and that Postern refused writes a row of its own: no name under **Who**, `initialize` under **Tool**, and nothing under **Sector** — so leave the **Sector** filter off to see it. Check the address and the key, then try once more. |

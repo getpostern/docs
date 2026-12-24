@@ -97,11 +97,16 @@ Also shipped:
 - the record
 - a live fetch from a source
 - the vault
+- `get_changes`: an agent asks what changed since it last looked
+- wake-ups: an agent that speaks MCP Events asks to be told when something it may read
+  changes, or when a source no longer delivers. A wake-up never carries your data.
+  [Be told what changed](/reference/mcp-changes)
+- the health of each source, in one word, in `describe_context`
 
 ### What comes later?
 
 Shared access between people, memory you own, and connectors other people write. All are on
-[the roadmap](https://getpostern.com/roadmap/). None is in the beta.
+[the roadmap](https://getpostern.com/roadmap/). None of them ships today.
 
 ### What will cost money?
 

@@ -1,6 +1,6 @@
 ---
 title: "Why an agent was refused"
-description: "Where the sector check happens, the two refusal shapes on each surface, the three reasons a key itself fails, and which refusals leave a row."
+description: "Where the sector check happens, the two refusal shapes on each surface, the three reasons a key itself fails, which refusals leave a row, and the two refusals of the admin routes."
 ---
 
 <Info>
@@ -80,6 +80,7 @@ back at all.
 |---|---|
 | `query`, `get_record`, `fetch_live`, `invoke_action` | Refused before any database work, naming the sector: `access denied: finance` |
 | `describe_context`, `get_schema` | Filtered — you get what you are granted, nothing else |
+| `get_changes` | Filtered when you name no sector. A named ungranted sector is refused before any database work |
 | `list_actions` | Filtered, unless you name a sector; naming an ungranted one is a refusal |
 
 A name whose leading segment is not one of the six is refused the same way.
@@ -93,6 +94,21 @@ It resolves to the seeded user, with every sector and the agent name `operator`,
 with no key and no database round-trip. Grants constrain agents, not you on your
 own machine. Operator routes never read an `Authorization` header, and no agent
 route is ever satisfied by where the request arrived from.
+
+## The admin routes refuse a request from another site
+
+The admin routes on the Console port carry no key. Two refusals guard them against a
+web page in your own browser. Neither one checks who you are.
+[The Console has no authentication](/reference/ports#the-console-has-no-authentication).
+
+| What the caller sees | What it means | What to do |
+|---|---|---|
+| `403` with `{"error":"refused: this request came from a web page that is not this gateway's own Console, and a page on another site may not use the admin API. If you opened the Console through a proxy, the proxy must pass on the original Host header, port included. The person who runs this gateway may then list that name in REST_ALLOWED_HOSTS; an agent asks them first."}` | The browser said that another site made the request. Its `Sec-Fetch-Site` was not `same-origin` or `none`, or its `Origin` named another host or port than `Host`. | Open the Console at its own address. Behind a proxy, pass on the original `Host` header, port included, and list that name in `REST_ALLOWED_HOSTS`. |
+| `415` with `{"error":"the request body must be JSON, sent with Content-Type: application/json"}` | The request had a body, and did not declare it as JSON. Postern read none of it. | Send the header `Content-Type: application/json`. Plain `curl -d` does not send it. |
+
+A request with neither `Sec-Fetch-Site` nor `Origin` passes, as before. That is what a
+script, `curl` or an agent sends. The REST read mirror carries a key, so neither
+refusal applies to it.
 
 ## What the record holds about a grant
 
@@ -126,7 +142,7 @@ enforce](/reference/audit-log).
 |---|---|
 | `401` and `{"error":"unauthorized"}` | Postern could not read a key at all. Check the `Authorization: Bearer` line in the agent's config, and that the word `Bearer` has a key behind it. |
 | `403` and `{"error":"access denied"}`, and the agent's toggles look right | The key itself failed — unknown, revoked or expired. Click **Agents & keys** and read the agent's line. |
-| `access denied: <sector>` on one sector only | That sector is not granted. Click **Agents & keys**, click the agent, and tap it under **Grants**. The change lands at the agent's next session. |
+| `access denied: <sector>` on one sector only | That sector is not granted. Click **Agents & keys**, click the agent, and tap it under **Grants**. The change lands at the agent's next session, or at its next request on MCP revision `2026-07-28`. |
 | A refusal you cannot find in the record | Filter by agent, not by sector. A refused key writes no sector, and the REST read mirror writes nothing at all for a refused key. |
 | The agent is refused and you are not | You are the operator. Anything from the machine Postern runs on holds every sector with no key. That says nothing about the agent's grant. |
 

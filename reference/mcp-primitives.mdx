@@ -22,9 +22,9 @@ so Claude, ChatGPT and Cursor connect the same way.
 Nothing on this page was captured from a run. The shapes are the declared types, and
 the quoted strings are Postern's own.
 
-## The seven tools
+## The eight tools
 
-Seven tools, three pages. Each page answers one question, so the traps that belong
+Eight tools, four pages. Each page answers one question, so the traps that belong
 together stay together.
 
 | Tool | What it answers | Where it is written up |
@@ -34,8 +34,13 @@ together stay together.
 | `get_record` | One stored record by id | [Read data](/reference/mcp-reading#get_record) |
 | `describe_context` | What this key can reach, and how old each connection's data is | [Freshness and live reads](/reference/mcp-freshness#describe_context) |
 | `fetch_live` | The one read that leaves the cache | [Freshness and live reads](/reference/mcp-freshness#fetch_live) |
+| `get_changes` | What changed since a position you keep | [Be told what changed](/reference/mcp-changes#get_changes) |
 | `list_actions` | What the connected sources let you do | [Act on a source](/reference/mcp-actions#list_actions) |
 | `invoke_action` | Perform one of those actions | [Act on a source](/reference/mcp-actions#invoke_action) |
+
+On MCP revision `2026-07-28`, the agent port also serves five event methods. An agent
+calls them to be told when something changed. They are not tools, and the tool list does
+not show them. [Ask to be told](/reference/mcp-changes#ask-to-be-told).
 
 A hosted agent — claude.ai or ChatGPT, running on a company's servers — cannot send
 a fixed key at all, and signs in through a bridge instead.
@@ -50,6 +55,23 @@ Console port**. Everything here is the agent port, except
 The agent port answers `POST`, `GET` and `DELETE` on the path `/mcp`. Until you give
 Postern a public address, that is the only path it serves.
 
+One address serves two MCP revisions. Postern decides the revision of each request
+before anything else runs.
+
+| Revision | How Postern checks the key |
+|---|---|
+| `2026-07-28` | It has no session. A request names its revision in an `MCP-Protocol-Version` header or in its own `_meta`. Postern checks the key on every request, before the rest of the request runs. |
+| An older revision | It opens a session. Postern checks the key when the session opens. |
+
+On revision `2026-07-28`:
+
+| Request | Answer |
+|---|---|
+| `POST /mcp`, no key or a key it refuses | 401, code `-32001`, `Unauthorized` |
+| `POST /mcp`, a batch of more than 100 messages | 400, code `-32600`, `Invalid Request: Batch must not exceed 100 messages` |
+
+On an older revision:
+
 | Request | Answer |
 |---|---|
 | `POST /mcp`, `initialize`, no key or a key it refuses | 401, code `-32001`, `Unauthorized` |
@@ -57,11 +79,12 @@ Postern a public address, that is the only path it serves.
 | `POST /mcp` with no session header and no `initialize` | 400, code `-32000`, `Missing or invalid Mcp-Session-Id` |
 | `GET /mcp` with no session header | the same 400 |
 | `DELETE /mcp` naming a session Postern does not hold | 404, code `-32001`, `Unknown session` |
-| Any path but `/mcp` | 404, code `-32601`, `Not found` |
 
-A session starts with a `POST` that carries an `initialize` request and no session
-header. Postern reads the agent key, resolves it once, and returns an
-`Mcp-Session-Id`. Every later request carries that header. `DELETE` ends the session.
+On either revision, any path but `/mcp` answers 404, code `-32601`, `Not found`.
+
+On an older revision, a session starts with a `POST` that carries an `initialize`
+request and no session header. Postern reads the agent key, resolves it once, and
+returns an `Mcp-Session-Id`. Every later request carries that header. `DELETE` ends the session.
 
 Past 512 sessions Postern refuses a new one and never drops a live one. Only a caller
 that already holds a valid key reaches that check.
@@ -139,10 +162,17 @@ Nobody types an HTTP header. You paste a config block:
 `type: "http"` marks this as Streamable HTTP in the `mcpServers` shape. It is the key
 those config files read.
 
+<Warning>
+  Do not put a key in a project's `.mcp.json`. People commit that file with the project,
+  and the key leaks with it. For Claude Code, run `claude mcp add` instead.
+  [Put the key into your agent](/start/connect-an-agent#paste-and-restart).
+</Warning>
+
 To get it filled in: click **Agents & keys**, scroll to **Connect an agent**, then
 click **Copy recipe · keyless** under **Remote · bearer**. Paste the whole object into
-your agent's MCP config file — `.mcp.json` for Claude Code, `mcp.json` for Cursor.
-Replace `<your-agent-key>` with your own key. Restart the agent.
+an MCP config file of your agent that stays on this computer. For Cursor, that is an
+`mcp.json` outside any project you commit. Replace `<your-agent-key>` with your own
+key. Restart the agent.
 
 Postern matches the header name and the word `Bearer` without regard to case. A
 `Bearer` with no key behind it counts as no key at all.
@@ -152,8 +182,9 @@ grant. It never stores the key, never logs it, and never puts it in the record. 
 key is created again, not recovered.
 [What an agent key is](/reference/agent-keys#what-an-agent-key-is).
 
-Postern checks the key once, when the agent connects, and remembers the answer for that
-session. Later tool calls do not re-read the database.
+On revision `2026-07-28`, Postern checks the key on every request. On an older
+revision, Postern checks the key once, when the session opens, and remembers the answer
+for that session. Later tool calls in that session do not re-read the database.
 
 Three states end a key — unknown, revoked and expired — and the refusal at connect
 names which one it was. [Why an agent was refused](/reference/refusals).
@@ -167,7 +198,9 @@ grants, an edit to its expiry, a rotation of its key, and a revoke or delete.
 A session that was still starting up is refused too. Postern only has
 to sweep the agent port. The REST read mirror re-checks the key on every single
 request, so it never held a stale answer to sweep. The agent must connect again,
-and the new grants apply from that new session.
+and the new grants apply from that new session. On revision `2026-07-28` there is no
+session to end: the next request meets the new grants. A revoke or a rotation also ends
+the agent's open streams and saved requests.
 [Revoking, rotating and removing](/reference/agent-keys#revoking-rotating-and-removing).
 
 **A grant decides what every tool answers.** Grants are per sector and default-deny: a
@@ -187,7 +220,9 @@ Every tool answers with one text block holding the result as JSON, indented two 
 { content: [{ type: "text", text: string }] }
 ```
 
-Tools are the entire surface. Postern registers no resources and no prompts.
+Postern registers no resources and no prompts. Besides the eight tools, an agent on
+revision `2026-07-28` can call the event methods. They answer in their own shapes, not as
+a tool result. [Read a wake-up](/reference/mcp-changes#read-a-wake-up).
 
 A refusal or a failure comes back as a **tool error** carrying Postern's own message. It
 is not a transport error and not a broken session. This page quotes only Postern's half
@@ -198,16 +233,17 @@ as an ordinary result. See [invoke_action](/reference/mcp-actions#invoke_action)
 
 There are no rate limits in the tool path. The bridge's own addresses are metered.
 
-Postern writes a row for every tool call inside a live session — served, refused or
-failed. The write happens off the response path, so it costs the call nothing, and the
-key is never one of the fields. A key refused at *connect* is a different path: the
-agent port records that, and the REST read mirror does not. Read it at
+Postern writes a row for every tool call: served, refused or failed. The write happens
+off the response path, so it costs the call nothing, and the key is never one of the
+fields. A refused key is a different path: the agent port records it, and the REST read
+mirror does not. The event methods write rows of their own. Read it at
 Console → **The ledger**. [What gets a row](/reference/audit-log#what-gets-a-row).
 
 ## What the agent is told at connect
 
-Postern introduces itself as `postern` and ships this text in the `initialize` result,
-where it stays in the agent's context for the whole session:
+Postern introduces itself as `postern`. On an older revision it ships this text in the
+`initialize` result, where it stays in the agent's context for the whole session. On
+revision `2026-07-28` the same text comes in the answer to `server/discover`:
 
 ```text
 Postern is this person's personal context gateway: one authenticated surface over
@@ -219,7 +255,8 @@ its `notes` and `fieldDocs` before composing any filter or aggregate; they carry
 sign conventions and unit traps that the types do not. `query` reads ONE sector:
 there are no cross-sector joins, so fan out and correlate yourself. Responses are
 capped — `has_more: true` means you are looking at a page, not an answer.
-`list_actions` / `invoke_action` act on a source; a granted sector covers both
+`get_changes` answers "what changed since I last looked": keep its `cursor` between
+calls. `list_actions` / `invoke_action` act on a source; a granted sector covers both
 reading and acting. Never assume a field's meaning from its name.
 ```
 
@@ -229,7 +266,7 @@ the per-tool traps live.
 ## The REST read mirror
 
 Every read an agent can make over MCP is also available over plain HTTP, for tools that
-do not speak MCP. The Console port serves five of them, gated by the same agent key and
+do not speak MCP. The Console port serves six of them, gated by the same agent key and
 recorded the same way:
 
 ```text
@@ -237,6 +274,7 @@ GET  /api/context
 GET  /api/schema?sector=
 POST /api/query
 GET  /api/records/:sector/:id
+POST /api/changes
 POST /api/fetch_live
 ```
 
@@ -244,6 +282,8 @@ They call the same core functions and answer the same shapes as the tools above.
 
 **The mirror carries reads only.** There is no `invoke_action` on it. To act on a
 source — which today means Home Assistant and nothing else — an agent must use MCP.
+The event methods are not on the mirror either. Over HTTP, an agent asks what changed
+with `POST /api/changes`.
 
 Postern resolves the identity on **every** request here rather than once per session,
 so the mirror has no session to sweep and no session-cached grant.
@@ -275,6 +315,9 @@ Every string below is Postern's own. Your agent may print more around it.
   </Card>
   <Card title="Act on a source" href="/reference/mcp-actions">
     `list_actions` and `invoke_action` — the write side.
+  </Card>
+  <Card title="Be told what changed" href="/reference/mcp-changes">
+    `get_changes`, the event methods, and what a wake-up carries.
   </Card>
   <Card title="Connect an agent" href="/start/connect-an-agent">
     Create a key and paste it into your agent.

@@ -117,6 +117,7 @@
               "reference/mcp-primitives",
               "reference/mcp-reading",
               "reference/mcp-freshness",
+              "reference/mcp-changes",
               "reference/mcp-actions",
               "reference/oauth-bridge"
             ]

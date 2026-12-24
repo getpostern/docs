@@ -13,7 +13,8 @@ description: "The six sectors, which sectors a sign-in turns on, what one grant 
   - **A sector is one area of your life: finance, mail, calendar, contacts,
     health, home. It is the smallest thing you can grant.**
   - **A change to a grant cuts that agent's live sessions.** The new sectors
-    apply at the agent's next session, never inside the one it holds.
+    apply at the agent's next session, never inside the one it holds. On MCP
+    revision `2026-07-28`, which has no session, they apply at its next request.
   - **Two neighbouring pages carry the rest.** The key itself — its deadline, and
     how to revoke, rotate or remove it — is on
     [Agent keys](/reference/agent-keys). What an agent sees when a grant says no is
@@ -121,9 +122,14 @@ grant names an action, so Postern re-issues nothing and asks nobody again.
 | `describe_context` | Answers with the granted sector list, and only connections inside it |
 | `get_schema` | Objects in ungranted sectors are absent rather than refused, so nothing leaks about what exists |
 | `query`, `get_record` | Denied before Postern composes any SQL |
+| `get_changes` | Only changes in granted sectors. A named ungranted sector is denied before any SQL |
 | `fetch_live` | Denied before any SQL, and before Postern touches anything upstream |
 | `list_actions` | Lists the granted sectors; a named ungranted one is denied |
 | `invoke_action` | Every action name starts with its sector (`home.light.turn_on`), and that sector decides the call |
+
+The event methods follow the same grant. A wake-up counts only changes and
+connections in sectors the key holds at that moment.
+[Be told what changed](/reference/mcp-changes).
 
 Nothing is narrower than a sector. There is no per-connector, per-tool or
 per-call gating underneath a grant. Parameters and returns are on
@@ -144,8 +150,9 @@ that key's last calls.
 
 <Warning>
   A change to a grant cuts that agent's live sessions. Postern applies the new
-  sectors at the agent's next session, never inside the one it holds. If the
-  agent is at work, expect to watch it stop.
+  sectors at the agent's next session, never inside the one it holds. On MCP
+  revision `2026-07-28` they apply at its next request. If the agent is at work,
+  expect to watch it stop.
 </Warning>
 
 **To change the sectors.** On that same page, tap a sector under **Grants**.

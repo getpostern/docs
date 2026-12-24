@@ -1,6 +1,6 @@
 ---
 title: "Freshness and live reads: describe_context, fetch_live"
-description: "How old the data is, what to do about it, the one read that leaves the cache, and how often Postern checks each source."
+description: "How old the data is, what to do about it, the health word and when to ask the person, the one read that leaves the cache, and how often Postern checks each source."
 ---
 
 <Info>
@@ -45,8 +45,20 @@ has in those sectors. Takes no parameters.
       last_heard_at: string | null
       next_expected_at: string | null
       stream_state: "connected" | "retrying" | "down" | null
-      error: { message: string; since: string | null } | null
+      error: {
+        message: string
+        since: string | null
+        retrying: boolean
+        needs_person: boolean
+      } | null
+      alarm: boolean
+      unreadable: { count: number; message: string } | null
     }
+    health_word:
+      | "delivering" | "quiet" | "stopped"
+      | "needs_person" | "paused" | "removed"
+      | null
+    history_loading: boolean
   }[]
 }
 ```
@@ -64,7 +76,14 @@ the Console and to `describe_context`. Trust it over any raw timestamp.
 | `last_synced_at` | The same clock as the database holds it. Declared `unknown`, never promised as a string. |
 | `next_expected_at` | Computed for poll connections only. |
 | `mode` | `null` when no connector is registered for that provider. |
-| `health` | Filled in for Plaid connections. `null` for every other provider. |
+| `health` | Filled in for Plaid connections, with `status` one of `ok`, `action_required`, `transient` or `dead`. `null` for every other provider. |
+| `alarm` | `true` when the connection is loud: `state` is `error` or `unreachable`, or `stale` with an `error`. It no longer delivers. `false` when it is calm. |
+| `error.message`, `error.since` | Why, and since when. For failed runs, `since` is the first failure in the present run of failures. |
+| `error.retrying` | `true` when an attempt failed and Postern tries again by itself. |
+| `error.needs_person` | `true` when Postern knows that only the person can fix it: the source refused the sign-in, an API needs to be turned on, an app needs to be set up, or nothing in Postern runs the connection again. |
+| `unreadable` | `null`, or how many entries in the source Postern could not read. Each one keeps what Postern read before, or is absent if Postern never read it. |
+| `health_word` | One word for the connection's health. [The health word](#the-health-word). |
+| `history_loading` | `true` while `get_changes` treats what this connection brings in as history, not news: its first load is not over, or the source said more history is on its way. |
 
 `mode` and `freshness` together decide whether a `fetch_live` is worth making:
 
@@ -74,13 +93,44 @@ the Console and to `describe_context`. Trust it over any raw timestamp.
 | A poll or on-demand connection | Goes stale between syncs. |
 | `unreachable` | A push stream is down or retrying, and the cache is ageing behind a connection that still looks active. |
 | `health.status: "action_required"` | The bank link is broken and the cache is stale, even though the last-synced clock kept advancing. A reconnect for the owner, not something an agent can retry around. |
+| `health.status: "dead"` | The bank link will not recover by itself. The owner must link the bank again. |
 
 <Note>
-  A connection listed with `freshness.state: "error"`, `mode: null`, `health: null` and
-  `error.message: "freshness derivation failed"` is a degraded row, not a dead source.
-  Its own facts — provider, sector, status, last-synced clock — are still true. Only
-  the derivation failed.
+  A connection listed with `freshness.state: "error"`, `mode: null`, `health: null`,
+  `health_word: null` and `error.message: "freshness derivation failed"` is a degraded
+  row, not a dead source. Its own facts — provider, sector, status, last-synced clock —
+  are still true. Only the derivation failed.
 </Note>
+
+### The health word
+
+The health word sums up one connection: `delivering`, `quiet`, `stopped`,
+`needs_person`, `paused` or `removed`. Postern decides it by one rule, from `freshness`
+and, for a bank, from `health`. A wake-up for `connections.health` carries the
+same word. [Be told what changed](/reference/mcp-changes#choose-the-event).
+
+| Word | What it means |
+|---|---|
+| `delivering` | Its data arrives. This includes a first load, a run in progress, and a fault that has not lasted. |
+| `quiet` | A source that sends when it wants has sent nothing for two days. That is not a fault. |
+| `stopped` | No new data arrives. Postern tries again by itself. |
+| `needs_person` | The person must act: sign in again, renew a bank's consent, or link the bank again. |
+| `paused` | The person paused it. |
+| `removed` | The person removed it. `describe_context` never shows this word, because it no longer lists the connection. |
+
+`health_word` is `null` only when Postern could not derive the freshness.
+
+### When to ask the person
+
+- Ask the person to act only when `health_word` is `needs_person`.
+- When `health_word` is `null`, `error.needs_person` decides.
+- Otherwise Postern does not know that the person must act. Do not tell them they must.
+- If `alarm` is `true`, tell the person when the source last synced: `error.since`, or
+  `last_heard_at`. Tell them that a new sign-in may be needed.
+
+On a connection the person has not paused, `health_word` is `needs_person` whenever
+`error.needs_person` is `true`, or `health.status` is `action_required` or `dead`. Those
+fields say what the person must do.
 
 ## fetch_live
 
