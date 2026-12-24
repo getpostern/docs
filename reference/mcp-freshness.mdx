@@ -50,6 +50,7 @@ has in those sectors. Takes no parameters.
         since: string | null
         retrying: boolean
         needs_person: boolean
+        link_gone?: true
       } | null
       alarm: boolean
       unreadable: { count: number; message: string } | null
@@ -76,11 +77,12 @@ the Console and to `describe_context`. Trust it over any raw timestamp.
 | `last_synced_at` | The same clock as the database holds it. Declared `unknown`, never promised as a string. |
 | `next_expected_at` | Computed for poll connections only. |
 | `mode` | `null` when no connector is registered for that provider. |
-| `health` | Filled in for Plaid connections, with `status` one of `ok`, `action_required`, `transient` or `dead`. `null` for every other provider. |
+| `health` | Filled in for Plaid connections, with `status` one of `ok`, `action_required`, `transient`, `dead` or `removed`. `null` for every other provider. |
 | `alarm` | `true` when the connection is loud: `state` is `error` or `unreachable`, or `stale` with an `error`. It no longer delivers. `false` when it is calm. |
 | `error.message`, `error.since` | Why, and since when. For failed runs, `since` is the first failure in the present run of failures. |
 | `error.retrying` | `true` when an attempt failed and Postern tries again by itself. |
 | `error.needs_person` | `true` when Postern knows that only the person can fix it: the source refused the sign-in, an API needs to be turned on, an app needs to be set up, or nothing in Postern runs the connection again. |
+| `error.link_gone` | Present, and `true`, only when the source no longer holds the connection's link: a bank that Plaid unlinked when the owner erased its data. It always comes with `state: "error"`, `needs_person: true` and `retrying: false`. |
 | `unreadable` | `null`, or how many entries in the source Postern could not read. Each one keeps what Postern read before, or is absent if Postern never read it. |
 | `health_word` | One word for the connection's health. [The health word](#the-health-word). |
 | `history_loading` | `true` while `get_changes` treats what this connection brings in as history, not news: its first load is not over, or the source said more history is on its way. |
@@ -94,6 +96,7 @@ the Console and to `describe_context`. Trust it over any raw timestamp.
 | `unreachable` | A push stream is down or retrying, and the cache is ageing behind a connection that still looks active. |
 | `health.status: "action_required"` | The bank link is broken and the cache is stale, even though the last-synced clock kept advancing. A reconnect for the owner, not something an agent can retry around. |
 | `health.status: "dead"` | The bank link will not recover by itself. The owner must link the bank again. |
+| `health.status: "removed"`, with `error.link_gone: true` | An erase unlinked the bank at Plaid, and Plaid confirmed. Nothing renews the link, and no sync clears it. Never suggest a reconnect. Tell the owner to add the bank again, as a new connection, and then disconnect this one. Its `health_word` is `needs_person`, not `removed`. `error.message` reads `the bank link was removed at Plaid when its data was erased; add the bank again, as a new connection, to read it`. |
 
 <Note>
   A connection listed with `freshness.state: "error"`, `mode: null`, `health: null`,
@@ -129,8 +132,9 @@ same word. [Be told what changed](/reference/mcp-changes#choose-the-event).
   `last_heard_at`. Tell them that a new sign-in may be needed.
 
 On a connection the person has not paused, `health_word` is `needs_person` whenever
-`error.needs_person` is `true`, or `health.status` is `action_required` or `dead`. Those
-fields say what the person must do.
+`error.needs_person` is `true`, or `health.status` is `action_required`, `dead` or
+`removed`. Those fields say what the person must do. A bank with `error.link_gone` reads
+`needs_person` even when the person paused it, because a resume cannot bring it back.
 
 ## fetch_live
 

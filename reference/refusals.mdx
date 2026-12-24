@@ -1,6 +1,6 @@
 ---
 title: "Why an agent was refused"
-description: "Where the sector check happens, the two refusal shapes on each surface, the three reasons a key itself fails, which refusals leave a row, and the two refusals of the admin routes."
+description: "Where the sector check happens, the two refusal shapes on each surface, the three reasons a key itself fails, which refusals leave a row, the two refusals of the admin routes, and a bank disconnect that Plaid did not confirm."
 ---
 
 <Info>
@@ -109,6 +109,20 @@ web page in your own browser. Neither one checks who you are.
 A request with neither `Sec-Fetch-Site` nor `Origin` passes, as before. That is what a
 script, `curl` or an agent sends. The REST read mirror carries a key, so neither
 refusal applies to it.
+
+## A bank disconnect that Plaid did not confirm
+
+`DELETE /api/connectors/<connection-id>` on a Plaid bank asks Plaid to unlink the bank
+first. Postern removes the bank only when Plaid confirmed. Otherwise it removes nothing
+and refuses:
+
+| What the caller sees | What it means | What to do |
+|---|---|---|
+| `409` with `{"error":"Plaid did not confirm the unlink, so nothing was removed. Try again, or remove it here anyway (removeEvenIfStillLinked).","code":"plaid_not_unlinked"}` | Plaid did not confirm the unlink. The bank may still be linked and billed. | Send the same request again. To remove the bank from Postern anyway, add `"removeEvenIfStillLinked": true` to the body. Plaid may then keep the link, and bill it. |
+
+Postern writes a `disconnect` row for the refusal, with `outcome: "error"`. The Console
+shows the same choice on the bank's page.
+[Disconnect a bank](/connect/plaid#disconnect).
 
 ## What the record holds about a grant
 

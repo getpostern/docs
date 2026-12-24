@@ -146,31 +146,22 @@ Docker Compose creates.
 <Note>
   **The `VAULT KEY IS NOT BACKED UP` notice.** Postern prints it in its own log at every start. It
   is a reminder, not an error, and Postern runs anyway. It appears while Postern holds the key
-  itself and no marker file sits beside it.
-
-  The notice tells you to acknowledge the copy in the Console. **No such control ships.** Nothing in
-  the Console writes that marker, and no address answers it. So the notice still appears after you
-  hold a good copy.
+  itself and you have not acknowledged a copy of it.
 
   Two things stop it. Take your copy of the key first, then choose one.
 
-  1. **Write the marker yourself.** Postern looks for a file named `master.key.backed-up` beside the
-     key. From the folder that holds `docker-compose.yml`:
-
-     ```bash
-     docker compose exec app sh -c \
-       'date -u +%Y-%m-%dT%H:%M:%SZ > /app/.pci/master.key.backed-up && chmod 600 /app/.pci/master.key.backed-up'
-     ```
-
-     Postern checks that the file is there. It never reads what is in it. Write the date anyway. It
-     tells a later you when you took the copy.
+  1. **Acknowledge the copy in the Console.** Open **Settings**. Find the **Vault key** row under
+     **Your data**. It shows the command that copies the key off this machine. Press
+     **Acknowledge…**. Press **I have a copy**. Postern 0.2.0 is the first version with this row.
+     On an older Postern, write a marker file instead:
+     [the backup banner](/reference/vault#the-backup-banner-and-how-to-stop-it).
 
   2. **Hold the key yourself.** Put `PCI_MASTER_KEY` in `.env` — a base64 32-byte key you keep —
      and restart. Make one with `openssl rand -base64 32`. Set it before the first start. A new key
      against accounts encrypted under an old one makes Postern refuse to start.
 
-  A restore brings the notice back. The marker sat in the old storage area, and the restore makes a
-  new one.
+  A restore brings the notice back. The restore writes a new key file, and an acknowledgement
+  counts only for the key file it was made for.
 </Note>
 
 Four commands cover the first week. Run them from the same folder:

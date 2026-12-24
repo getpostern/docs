@@ -98,7 +98,8 @@ Console paints that third state as **Errored**.
 
 | Verb | What it was |
 |---|---|
-| `pause` · `resume` · `sync_now` · `disconnect` | You paused, resumed, synced or removed a connection |
+| `pause` · `resume` · `sync_now` | You paused, resumed or synced a connection |
+| `disconnect` | You removed a connection. On a Plaid bank it also carries `plaidUnlinked` and `plaidAlreadyUnlinked`. A bank disconnect that Plaid did not confirm writes `outcome: "error"` with `plaidUnlinked: false`, and removes nothing |
 | `revoke` | You revoked **a source's credential** — not an agent key |
 | `set_sync_interval` | You changed how often Postern checks a source |
 | `set_plaid_app` · `delete_plaid_app` | You set or removed your own Plaid credentials |
@@ -108,7 +109,8 @@ Console paints that third state as **Errored**.
 | `set_private_origins` | You changed the list of private callback origins. Carries what you added and removed |
 | `finance.dedup.confirm` · `finance.dedup.unconfirm` | You merged or unmerged two finance rows |
 | `export` | Carries the sector if you narrowed it, and the row count — never the rows |
-| `erase` | Carries `{scope, connectionId?, sector?}` and the number of rows deleted. A failed erase is recorded too, with `outcome: "error"` |
+| `erase` | Carries `{scope, connectionId?, sector?}` and the number of rows deleted. It also counts the Plaid banks in scope: `plaidUnlinked`, `plaidAlreadyUnlinked` and `plaidNotUnlinked`. It never carries a bank's name. A failed erase is recorded too, with `outcome: "error"` and no counts |
+| `acknowledge_vault_key` | You stated in **Settings** → **Vault key** that you hold a copy of the master key. It carries no arguments |
 
 **The handshake and the bridge.**
 

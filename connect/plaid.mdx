@@ -41,7 +41,8 @@ sign-in differs, and this page names no control on it. Trust your screen over th
 |---|---|
 | You have not saved a Plaid app here yet | Start at [Create your Plaid developer account](#plaid-account). |
 | Your app is saved and you want another bank | Open **Sources**, find the **Plaid** group, press **Add a bank**, then go to [Get past Plaid's phone screen](#link-the-bank). |
-| A bank's **Cadence** cell reads `consent lapsed` | [Reconnect a bank when its consent lapses](#reconnect). |
+| A bank's **Cadence** cell reads `needs you` | Open the bank's page. If it reads `This bank needs re-approving.`, [reconnect it](#reconnect). If it reads `This bank's link is gone.`, [add it again](#link-gone). |
+| You want to remove a bank from Postern | [Disconnect a bank](#disconnect). |
 
 <Steps>
 
@@ -286,12 +287,12 @@ Bank consent expires about once a year, per bank. Capital One, Fidelity and Bank
 enforce it. A lapsed bank returns empty pages, which reads like a quiet week. Postern checks each
 bank's standing and shows it instead.
 
-In **Sources**, a lapsed bank's **Cadence** cell reads `consent lapsed`. Its last cell reads
+In **Sources**, a lapsed bank's **Cadence** cell reads `needs you`. Its last cell reads
 **Reconnect →** rather than **Manage →**. Press **Reconnect →**.
 
-On the connection page, press **Reconnect at Plaid**. Postern opens Plaid's re-approval page in a
-new tab and says `Opened Plaid's re-approval page in a new tab.` Sign in at your bank there and
-approve.
+The connection page reads `This bank needs re-approving.` Press **Reconnect at Plaid**. Postern
+opens Plaid's re-approval page in a new tab and says `Opened Plaid's re-approval page in a new tab.`
+Sign in at your bank there and approve.
 
 <Warning>
   That re-approval address works for about 30 minutes, not 3 hours. This screen carries no re-open
@@ -312,12 +313,60 @@ to 6 hours away. **Sync now**, on the same page, checks at once.
   Or your Plaid team hit its bank cap, or spent its credits. No re-link can work. Free a slot or
   change your Plaid plan first.
 
-  A connection you disconnected has no credential left on your machine, and the Console says so
-  rather than offer a reconnect that cannot work.
+  The Console offers no re-approval for a bank that Plaid unlinked in an erase:
+  [add it again](#link-gone).
 </Note>
 
 {/* UNWITNESSED: the re-approval flow end to end. Nobody has recorded an update-mode trip through
     Plaid Link, so no screen inside it is named above. One recording would close it. */}
+
+</Step>
+
+<Step title="Add a bank again after an erase unlinked it" titleSize="h2" id="link-gone">
+
+An erase asks Plaid to unlink every bank in its scope. When Plaid confirms, the bank cannot sync
+again, and nothing renews it.
+
+The bank's page then reads `This bank's link is gone.` Under it is Postern's own message:
+`the bank link was removed at Plaid when its data was erased; add the bank again, as a new connection, to read it`.
+The page offers **Add the bank again**. It offers no **Reconnect at Plaid**, and its **Sync now**
+is disabled. In **Sources**, the bank's **Cadence** cell reads `needs you`, and its last cell reads
+**Manage →**.
+
+1. On the bank's page, press **Add the bank again**. The Plaid card opens, and its button reads
+   **Add a bank**.
+2. Press **Add a bank**, and link the bank as in
+   [Get past Plaid's phone screen](#link-the-bank). On a Trial team that costs a slot. The bank
+   lands as a new connection.
+3. Go back to the old entry's page. Its note reads `Then disconnect this entry. It cannot sync again.`
+   Under **Lifecycle**, its row reads `Removes this entry. Its link at Plaid is already gone.`
+   Press **Disconnect**. Type `disconnect` into **Type disconnect to confirm**. Press
+   **Disconnect Finance**. Postern does not ask Plaid again for this entry.
+
+</Step>
+
+<Step title="Disconnect a bank" titleSize="h2" id="disconnect">
+
+Open the bank's page from **Sources**. Under **Lifecycle**, the row **Disconnect Finance** reads
+`Removes this bank’s accounts and asks Plaid to revoke the link. Other Plaid banks stay connected.`
+
+Press **Disconnect**. Type `disconnect` into **Type disconnect to confirm**. Press
+**Disconnect Finance**.
+
+Postern asks Plaid to unlink the bank first. It removes the bank from Postern only when Plaid
+confirmed. It then says `Disconnected. Plaid unlinked the bank.` and goes back to **Sources**.
+
+When Plaid does not confirm, Postern removes nothing. A panel headed
+**Plaid did not confirm the unlink** opens, with 2 buttons.
+
+<Warning>
+  The panel states the cost of the second button:
+  `Nothing was removed. If you remove it here only, Plaid may keep the link, and bill it.`
+</Warning>
+
+- **Try again** asks Plaid again. Press it first.
+- **Remove here only** removes the bank from Postern anyway. Postern then says
+  `Removed here. Plaid did not confirm the unlink.`
 
 </Step>
 
@@ -384,7 +433,7 @@ that used the old app refreshes again until you save one.
 
 - **Sources** carries a **Plaid** group with one row per linked bank. The group's own line says how
   many banks feed it.
-- Each bank's **Cadence** cell reads a time, not `consent lapsed`.
+- Each bank's **Cadence** cell reads a time, not `needs you`.
 - Open **Settings** and find **Provider apps**: **Plaid** reads `configured`.
 - After the first sync, a bank's **Coverage** reads more than `0 accounts`, and its **Last synced**
   reads a time rather than `never`.
@@ -406,6 +455,8 @@ that used the old app refreshes again until you save one.
 | No Plaid Link tab opens, and the secret you saved was a Sandbox one | The Console saves every app as Production, so a Sandbox secret reaches Plaid's production host. Paste the Production secret into **Secret** — [Copy your client ID and Production secret](#keys). |
 | The bank row reads `0 accounts` and `never` | Nothing has synced yet. Press **Manage →** on that row, then **Sync now** — [Watch the bank land in the Console](#first-bank). |
 | **Reconnect at Plaid** does not bring a bank back | Plaid no longer holds that Item, or your Plaid team hit its bank cap or spent its credits. Link the bank again with **Add a bank**, or free a slot at Plaid — [Reconnect a bank when its consent lapses](#reconnect). |
+| A bank's page reads `This bank's link is gone.` | An erase unlinked it at Plaid. Add the bank again, then disconnect the old entry: [Add a bank again after an erase unlinked it](#link-gone). |
+| A panel reads **Plaid did not confirm the unlink** after you pressed **Disconnect** | Postern removed nothing, and the bank may still be linked and billed. Press **Try again**: [Disconnect a bank](#disconnect). |
 | No bank refreshes any more after you pressed **Clear** in **Settings** → **Provider apps** | Postern no longer holds that app. Paste the `client_id` and the Production secret again — [Save your app and open Plaid Link](#configure). |
 | The **Plaid** row under **Settings** → **Provider apps** reads `not configured` after you set the `PLAID_` variables | Environment variables never make that row read `configured`. Paste your keys at **Sources** → **Add a source** → **Plaid** instead — [Copy your client ID and Production secret](#keys). |
 | `http://localhost:8787` does not open | Postern runs on another machine. [Set up remote access](/start/remote-access), then return to [Save your app and open Plaid Link](#configure). |
@@ -429,9 +480,11 @@ What this costs you from here:
   time: it goes to a Plaid endpoint Plaid bills per call.
 - Consent expires about once a year, per bank. Postern shows the lapse but cannot renew it —
   [Reconnect a bank when its consent lapses](#reconnect).
-- Disconnect a bank and Postern tells Plaid to cancel that Item. That also stops Plaid's charge for
-  it, and Postern leaves your other Plaid banks alone. It is one-way: you cannot reconnect a bank you
-  disconnected or erased, only link it from the start, on a fresh slot.
+- Disconnect a bank, or erase its data, and Postern asks Plaid to unlink it. An unlink stops Plaid's
+  charge for that bank, and your other Plaid banks stay linked. It is one-way: a bank that Plaid
+  unlinked can only be linked again from the start, on a fresh slot. When Plaid does not confirm
+  the unlink, the Console says so, and the bank may still be billed:
+  [Disconnect a bank](#disconnect).
 
 ## Next
 

@@ -49,10 +49,9 @@ grep -c '^PCI_MASTER_KEY=' .env
 
 An empty `PCI_MASTER_KEY=` counts as `0`. Postern reads an empty value as no value.
 
-**Postern holds it.** Postern makes a 32-byte key the first time it encrypts a credential. It is
-not made at first boot. A Postern that has connected nothing has no key yet. Postern keeps the key
-at `/app/.pci/master.key`, inside a Docker storage area named `pci_master_key`. The storage area
-is the key.
+**Postern holds it.** Postern makes a 32-byte key at its first start, before it answers on any
+port. Postern keeps the key at `/app/.pci/master.key`, inside a Docker storage area named
+`pci_master_key`. The storage area is the key.
 
 **You hold it.** The value after the `=` is the key, and the storage area holds nothing to copy.
 Store that value in your password manager, away from the database copy. On the new machine, put
@@ -171,11 +170,6 @@ pci.dump      pg_dump -Fc
 `docker compose down -v` deletes the storage area that holds the master key. With a current backup
 file, that is recoverable.
 
-Postern prints `VAULT KEY IS NOT BACKED UP` to its log on every boot — after a good backup, and
-after a restore. It is a reminder, not an error, and no Console control clears it. To stop it,
-write the marker file yourself or hold the key yourself:
-[the backup banner](/reference/vault#the-backup-banner-and-how-to-stop-it)
-
 <Warning>
   Never rotate the master key between step 2 and step 4. A database copy older than a rotation needs
   the older master key. Take a fresh backup immediately before any rotation, and keep the older
@@ -199,6 +193,19 @@ To an external drive: plug it in, then copy the file across with `cp` or your fi
 
 Set the file to mode `0600` on the far side. Record where you put it in your password manager,
 beside the checksum from step 2.
+
+Postern prints `VAULT KEY IS NOT BACKED UP` to its log at every start until you acknowledge a copy
+of the master key. Skip this if you hold the key. The banner never prints then. With your copy off
+the machine:
+
+1. In the Console, open **Settings**. Find the **Vault key** row under **Your data**.
+2. Press **Acknowledge…**. A bar opens. It asks `Acknowledge that you hold a copy of the vault key?`
+   and adds `Postern cannot check your copy. The boot warning stops for this key.`
+3. Press **I have a copy**.
+
+The row now reads `Acknowledged as backed up. Postern cannot check the copy.` Postern 0.2.0 is the
+first version with this row. On an older Postern, write the marker file yourself:
+[the backup banner](/reference/vault#the-backup-banner-and-how-to-stop-it).
 
 </Step>
 
@@ -308,8 +315,9 @@ curl -fsS http://localhost:8787/healthz
 
 The grep prints nothing, and `/healthz` answers `{"status":"ok"}`. That says Postern is running and
 its database is reachable. It does not say the master key matches the vault. A
-`VAULT KEY IS NOT BACKED UP` line is not a restore failure: the marker sat in the old volume and
-the restore made a new one. [Write it again](/reference/vault#the-backup-banner-and-how-to-stop-it).
+`VAULT KEY IS NOT BACKED UP` line is not a restore failure. The restore wrote a new key file, and an
+acknowledgement counts only for the key file it was made for.
+[Acknowledge it again](/reference/vault#the-backup-banner-and-how-to-stop-it).
 
 Now open a real credential:
 
@@ -362,7 +370,8 @@ The file holds a `manifest` and a `data` object.
 Rows the source itself has deleted are not in it. They are gone at the source, not your data.
 
 The export carries no credentials, no tokens and no access URLs. No route reads an export back in,
-so you cannot restore Postern from one. To undo an erase, reconnect the source and sync it again.
+so you cannot restore Postern from one. Erased data comes back only from its source:
+[what each source does after an erase](#erase-scope).
 
 Add `?sector=finance` to narrow the bundle to one sector's tables. The six sector names are
 `finance`, `mail`, `calendar`, `contacts`, `health` and `home`. Any other name answers `400` with
@@ -377,15 +386,14 @@ sector if you narrowed it, and the number of rows, never the rows themselves.
 <Step title="Choose what to erase" titleSize="h2" id="erase-scope">
 
 <Warning>
-  Erase deletes the rows themselves. It is not a mark the next sync undoes. There is no undo and no
-  import: the export is a copy you can read, not a copy Postern can read back. One thing brings the
-  data back — reconnect the source and sync it again.
+  Erase deletes the rows themselves. The next sync does not undo it. There is no undo and no
+  import: the export is a copy you can read, not a copy Postern can read back. Erased data comes
+  back only from its source, and some sources cannot send it again.
 
-  **On a Plaid connection, not even that.** Postern removes the Item at Plaid before it deletes a
-  row. A later sync cannot resume; it needs a brand-new Link. That also stops the paid
-  subscription those Items are billed under. The stop is best-effort, so check at Plaid afterwards
-  if the subscription matters to you. An Item is one bank connection at Plaid; Link is Plaid's
-  connect-your-bank window. [What Postern gets back from Plaid, and what it never sees](/reference/provider-sign-ins#plaid-never-shows-postern-your-bank-sign-in)
+  **On a Plaid bank, Postern also asks Plaid to unlink it** before it deletes a row. An unlink stops
+  Plaid's charge for that bank. A bank that Plaid unlinked cannot sync again. You add it again from
+  the start, and on a Trial team that costs a slot.
+  [What Postern gets back from Plaid, and what it never sees](/reference/provider-sign-ins#plaid-never-shows-postern-your-bank-sign-in)
 </Warning>
 
 In the Console at `http://localhost:8787`, go to **Settings** → **Your data**. Find the
@@ -393,14 +401,29 @@ In the Console at `http://localhost:8787`, go to **Settings** → **Your data**.
 
 Pick one of the three scope cards. Each states what it reaches before anything happens:
 
-- **One connection** — `Drop one source's cached rows.` That connection stays connected, and a sync
-  fills it again.
-- **A sector** — `Everything in one sector, all providers.` Those connections stay connected.
-- **Everything** — `Every sector's cached rows.` Postern keeps its identity and your agent keys.
-  The data is gone.
+- **One connection**: `Drop one source's cached rows.`
+- **A sector**: `Everything in one sector, all providers.` Its connections stay.
+- **Everything**: `Every sector's cached rows.` Your connections, your agent keys and Postern's
+  identity stay.
 
 **One connection** is selected first, as the least destructive. For **One connection** or
-**A sector**, pick the target from the list under the cards. Then arm the erase:
+**A sector**, pick the target from the list under the cards.
+
+The bar under the cards then says what happens to each connection in scope. For one connection it
+reads:
+
+| The connection | What the bar says |
+|---|---|
+| Most sources | `It stays connected, and its next sync reads the source again.` |
+| Home Assistant | `It stays connected. Postern reads the source again once its stream is open.` |
+| Apple Health | `It stays connected. What your device pushed cannot be fetched again; only new pushes arrive.` |
+| A Plaid bank | `Postern also asks Plaid to unlink this bank. Once unlinked, the bank must be added again from Add a source. If the bank still syncs afterwards, Plaid did not unlink it.` |
+| A removed connection, or a bank that Plaid already unlinked | `It was removed, so nothing reads its source again.` |
+
+A sector erase reaches your Plaid banks only when the sector is **Finance**. Then, and for
+**Everything**, Postern asks Plaid to unlink every Plaid bank.
+
+Arm the erase:
 
 1. Click **Export first**. The erase stays locked until the export is done. The bar then reads
    `Exported. Keep the file safe; it is the only copy.`, and the page asks you to check that the
@@ -410,9 +433,26 @@ Pick one of the three scope cards. Each states what it reaches before anything h
 
 If you change the target after that, both guards close again.
 
-At every scope the connector and credential rows survive, so you can sync again without a fresh
-connect. Plaid's credential is the exception: Postern marks it dead. The record of the erase
-survives too, and it never held the row values.
+With no Plaid bank in scope, Postern says `Erased.` and goes back to **Settings**.
+
+With a Plaid bank in scope, the page stays and shows what Plaid answered. The first line reads
+`Erased. <n> cached rows are gone.` Then each bank has one line:
+
+| The line | What it means |
+|---|---|
+| `<bank>: unlinked at Plaid.` | Plaid confirmed. The bank's page now reads `This bank's link is gone.` [Add the bank again](/connect/plaid#link-gone). |
+| `<bank>: Plaid did not confirm the unlink.` | The bank keeps its link. Under the line: `It may still be linked and billed. If so, it fills again at its next sync.` For a paused bank, the line ends `once you resume it.` instead. |
+
+`<bank>` is the bank's name. When Postern held no name, it is `Plaid bank ·` followed by the
+first 8 characters of the connection id.
+
+When Plaid did not confirm, press **Try again** beside that bank. Postern erases that one bank again
+and asks Plaid again. To finish later, erase the bank again from this page, or
+[disconnect it](/connect/plaid#disconnect) from its own page. Each one asks Plaid again.
+
+At every scope, the connection rows and their credentials stay, so a sync needs no fresh connect.
+A bank that Plaid unlinked keeps its row too, but it cannot sync again. The record of the erase
+stays, and it never held the row values.
 [What one row holds](/reference/audit-log#what-one-row-holds)
 
 Erase is not disconnect, and it is not revoke.
@@ -420,14 +460,11 @@ Erase is not disconnect, and it is not revoke.
 
 </Step>
 
-<Step title="Send the erase with the token Postern expects" titleSize="h2" id="erase-send">
+<Step title="Send the erase from a terminal" titleSize="h2" id="erase-send">
 
-<Note>
-  The Console sends `ERASE` for every scope. Postern checks the name of the thing you erase. So
-  an erase from the Console can fail with `confirmation token does not match the requested scope`.
-  Nothing was deleted when it does: Postern checks the token before it touches a row. The commands
-  below are the form that goes through.
-</Note>
+Optional: the Console's erase does the same. Before Postern 0.2.0, the Console's erase fails with
+`confirmation token does not match the requested scope`, and deletes nothing. On those versions,
+use these commands. Postern checks the token before it touches a row.
 
 Run these on the machine Postern runs on, or through the
 [SSH tunnel](/start/remote-access#ssh-tunnel) you use for the Console. Take the body for your scope.
@@ -465,8 +502,12 @@ lost nothing are left out. So a short answer on a machine with a lot of data usu
 a narrower scope than you meant. A connection id that is not yours answers `404` and deletes
 nothing.
 
+The answer also holds `plaid`, with one entry for each Plaid bank in scope. Its `unlinked` is `true`
+when Plaid confirmed. When it is `false`, the bank may still be linked and billed. Send the
+one-connection erase again for that bank, or [disconnect it](/connect/plaid#disconnect).
+
 Running the same erase twice is safe. If an erase stops partway, run the same command again
-to finish it. [Why](/reference/vault#behaviours-you-will-meet)
+to delete what is left. [Why](/reference/vault#behaviours-you-will-meet)
 
 </Step>
 
@@ -481,6 +522,9 @@ to finish it. [Why](/reference/vault#behaviours-you-will-meet)
 - The backup file also exists somewhere other than the machine Postern runs on.
 - After a restore: a connection you clicked **Sync now** on reads **Last synced** with a recent time,
   and no error word.
+- **Settings** → **Vault key** reads `Acknowledged as backed up. Postern cannot check the copy.`
+  When you hold the key, it reads
+  `You manage this key yourself, in PCI_MASTER_KEY. Keep that value safe; without it, no stored credential opens.`
 
 ## If something went wrong
 
@@ -490,6 +534,8 @@ to finish it. [Why](/reference/vault#behaviours-you-will-meet)
 | `wc -c` prints anything other than `32` | Delete `./backup-staging/master.key` and redo [step 2](#capture-key) — or [step 3](#capture-key-stopped) if `docker compose exec` cannot reach the `app` container. |
 | `SecretAuthError`, `MasterKeyError`, or a refusal to start that names a `key_id` | Check `PCI_MASTER_KEY_ID` in `.env` first. If that is right, capture the master key again from the old machine, then redo [step 8](#restore-key) and step 9. |
 | `confirmation token does not match the requested scope` | Nothing was deleted. Postern wants the connection id, the sector name, or `ERASE-ALL` — not `ERASE`. Send the erase with the matching body: [step 13](#erase-send). |
+| `<bank>: Plaid did not confirm the unlink.` after an erase | The bank may still be linked and billed. Press **Try again** beside it, or disconnect it later: [step 12](#erase-scope). |
+| `VAULT KEY IS NOT BACKED UP` after a restore | The restore wrote a new key file. Acknowledge it again in **Settings** → **Vault key**: [step 6](#copy-off). |
 
 ## What you have now
 
@@ -497,8 +543,8 @@ One backup file at mode `0600`, with a 32-byte master key and a database copy th
 together. A second copy of that file sits off this machine. An export is separate: a readable JSON
 snapshot of your cached data, with no credentials in it and no route that reads it back.
 
-If you erased, the rows are gone and the record says so. A sync brings each source back — except a
-Plaid connection, which needs a new Link.
+If you erased, the rows are gone and the record says so. A sync brings most sources back. What
+Apple Health pushed does not come back, and a bank that Plaid unlinked must be added again.
 
 ## Next
 

@@ -42,7 +42,7 @@ pointer fails rather than decrypts. `SECURITY.md` carries the exact algorithm
 parameters and the rest of the cryptographic detail.
 
 **There is no password on the vault.** The master key is 32 raw bytes. Either
-Postern generates them on first use, or you supply them in `PCI_MASTER_KEY` as
+Postern generates them at its first start, or you supply them in `PCI_MASTER_KEY` as
 base64 of exactly 32 bytes. Postern refuses a value that decodes to any other
 length outright, and never pads or truncates one. There is no passphrase, no key
 derivation and no escrow. The key file is the secret, and anything that can read
@@ -52,12 +52,11 @@ it can open the vault.
 |---|---|---|
 | 1 | `PCI_MASTER_KEY` in `.env` — a key you manage yourself | `env`, or whatever you set in `PCI_MASTER_KEY_ID` |
 | 2 | the key file at `PCI_MASTER_KEY_PATH`, default `.pci/master.key` | `file` |
-| 3 | first use — Postern generates one and writes it to that path, mode 0600 under a 0700 directory | `auto` |
+| 3 | first start, when Postern generates one and writes it to that path, mode 0600 under a 0700 directory | `auto` |
 
-Postern generates the key the first time it encrypts a credential, not at first
-boot. A Postern that has connected nothing has no key yet. Under Docker the
-`pci_master_key` volume mounts at `/app/.pci`, so a generated key file is
-`/app/.pci/master.key` — inside that volume, never in your checkout.
+Postern generates the key at its first start, before it answers on any port.
+Under Docker the `pci_master_key` volume mounts at `/app/.pci`, so a generated
+key file is `/app/.pci/master.key`, inside that volume, never in your checkout.
 
 <Note>
   Postern looks an encrypted record up by the **label** of the key that encrypted
@@ -154,35 +153,62 @@ counts. A wrong key restores cleanly and then decrypts nothing.
 ### The backup banner, and how to stop it
 
 Postern prints a banner headed `VAULT KEY IS NOT BACKED UP` on its own log at
-every start. Three things have to be true for it: Postern generated the key
-itself, the key file is there, and no marker file sits beside it. That is the
-whole check. Postern never looks at your backup. It never reads the marker's
-contents, and it never hashes or fingerprints the key.
-
-The banner's last line tells you to acknowledge in the Console. **No such control
-ships today** — no button, no page, no route. The function that would write the
-marker exists in Postern's code, and nothing calls it. The banner is a reminder,
-not an error, and Postern starts anyway.
+every start. It prints while Postern keeps the key in a file and you have not
+acknowledged a copy of that file. The banner is a reminder, not an error, and
+Postern starts anyway. Postern never looks at your backup, and it never hashes
+or fingerprints the key.
 
 Take your copy of the key first.
 [Back up, export and erase](/operate/backup-and-export) is the procedure. Then
-stop the banner one of these two ways.
+stop the banner one of these three ways.
 
-**Write the marker yourself.** The marker is a file beside the key. Its name is
-the key's own filename plus `.backed-up`, so on a stock Docker install it is
-`/app/.pci/master.key.backed-up`. In the folder that holds `docker-compose.yml`,
-run:
+**Acknowledge it in the Console.** Open **Settings**. Find the **Vault key** row
+under **Your data**. Until you acknowledge, it reads
+`Not acknowledged as backed up. Without this key, no stored credential opens.`
+Under that, it shows:
+
+- the key file's path, under **Key file**;
+- `In Docker, the master key lives in the pci_master_key volume. docker compose down -v destroys it, and every stored credential with it.`;
+- `Copy it off this machine. In Docker, from the running container:`, then the
+  copy command and `The last command must print 32. Anything else is not the key.`
+
+On a stock Docker install the copy command reads:
+
+```bash
+docker compose exec -T app cat '/app/.pci/master.key' > master.key && chmod 600 master.key && wc -c < master.key
+```
+
+Run it in the folder that holds `docker-compose.yml`. It writes `master.key`
+into that folder. Move that file off the machine Postern runs on.
+
+Then press **Acknowledge…**. A bar asks
+`Acknowledge that you hold a copy of the vault key?` and adds
+`Postern cannot check your copy. The boot warning stops for this key.` Press
+**I have a copy**. Postern says `Acknowledged. The boot warning stops.`, and the
+row reads `Acknowledged as backed up. Postern cannot check the copy.`
+
+The acknowledgement is your statement that you hold a copy. Postern cannot
+check it, and the Console never shows the key. The acknowledgement
+counts only for the key file that was at the path when you made it. Postern asks
+again about a new key file at the same path, as after a restore, a rotation or a
+swap. It also asks again about the same key after a `chmod`. Postern 0.2.0 is the
+first version with this row.
+
+**Write the marker yourself.** This works on every version. The marker is a file
+beside the key. Its name is the key's own filename plus `.backed-up`, so on a
+stock Docker install it is `/app/.pci/master.key.backed-up`. In the folder that
+holds `docker-compose.yml`, run:
 
 ```bash
 docker compose exec app sh -c \
   'date -u +%Y-%m-%dT%H:%M:%SZ > /app/.pci/master.key.backed-up && chmod 600 /app/.pci/master.key.backed-up'
 ```
 
-Postern only checks that the file is there. Write the date into it anyway, so a
-later you knows when you took the copy. If you set `PCI_MASTER_KEY_PATH`, use
-that path plus `.backed-up` instead. The marker sits in the same volume as the
-key on purpose. `docker compose down -v` takes both, and a marker that outlived
-its key would be a lie.
+Postern counts the marker only when it is not older than the key file's last
+change. Write the date into it anyway, so a later you knows when you took the
+copy. If you set `PCI_MASTER_KEY_PATH`, use that path plus `.backed-up` instead.
+The marker sits in the same volume as the key on purpose. `docker compose down -v`
+takes both, and a marker that outlived its key would be a lie.
 
 <Warning>
   **Hold the key yourself** — but only on a Postern that has connected nothing
@@ -193,8 +219,13 @@ its key would be a lie.
   start.
 </Warning>
 
-The banner comes back after every restore. A restore seeds the key into a new,
-empty volume, and the marker was in the old one. Write it again.
+With the key in `PCI_MASTER_KEY`, the **Vault key** row reads
+`You manage this key yourself, in PCI_MASTER_KEY. Keep that value safe; without it, no stored credential opens.`
+It shows no path and no button.
+
+The banner comes back after every restore. A restore writes the key into a new,
+empty volume, and the acknowledgement was for the old key file. Acknowledge it
+again.
 
 ### Behaviours you will meet
 
@@ -203,7 +234,7 @@ empty volume, and the marker was in the old one. Write it again.
 | `scripts/backup.sh` exits with `refusing a keyless backup` and writes nothing | It reads the key from a host path, `.pci/master.key`. Under Docker the key is inside the `pci_master_key` volume, so no such file exists. When you manage the key yourself it writes a note that records that, and you still archive the value yourself. |
 | The database copy needs no password | The command runs inside the database container and connects over that container's own socket. The database service opens no port to the machine at all. |
 | Migrations are harmless on a restored database | They see an already-current schema and change nothing. The vault check runs before Postern serves any port, which is why `/healthz` answers nothing for the first few seconds after `docker compose up -d app`. |
-| You can run the same erase twice | The deletes run as independent statements, not one transaction, and a repeated delete does nothing. An erase that stops partway is fully recovered by the same command again. |
+| You can run the same erase twice | The deletes run as independent statements, not one transaction, and a repeated delete does nothing. The same command again deletes what an erase that stopped partway left. |
 | A restore pipes the key through standard input | That keeps the key off any folder shared between your machine and the container. |
 
 `/api/export` answers on this computer only, like every other admin route —
@@ -215,7 +246,8 @@ empty volume, and the marker was in the old one. Write it again.
   start-up.
 - A source you connected shows a recent time under **Last synced** in the Console,
   and no error word. That is a real decryption, not the narrow start-up check.
-- If you took your own copy of the key, the marker file sits beside it and the
+- If you took your own copy of the key, **Settings** → **Vault key** reads
+  `Acknowledged as backed up. Postern cannot check the copy.`, and the
   `VAULT KEY IS NOT BACKED UP` banner no longer prints at start.
 
 ## If something went wrong
@@ -223,7 +255,8 @@ empty volume, and the marker was in the old one. Write it again.
 | What you see | What to do |
 |---|---|
 | Postern refuses to start and names a key label | Read `PCI_MASTER_KEY_ID` in `.env`. Set it back to the label the message names — `env`, `file` or `auto` — then run `docker compose up -d app`. The key is usually intact and only its label changed. |
-| `VAULT KEY IS NOT BACKED UP` on every start, after you took a backup | Expected. No Console control writes the acknowledgement marker today. Write the marker yourself, or hold the key yourself: [the backup banner](#the-backup-banner-and-how-to-stop-it). |
+| `VAULT KEY IS NOT BACKED UP` on every start, after you took a backup | You have not acknowledged the copy, or the key file changed after you did. Acknowledge it in **Settings** → **Vault key**: [the backup banner](#the-backup-banner-and-how-to-stop-it). |
+| The **Vault key** row shows no **Acknowledge…** button | It reads `Acknowledged as backed up. Postern cannot check the copy.`, or the key is in `PCI_MASTER_KEY`. Neither has anything to acknowledge. |
 | Postern restored cleanly and then every source fails | The key does not match the database copy. A wrong key restores cleanly and then decrypts nothing. Restore the key that belongs to that copy, or the pre-rotation key if you rotated after taking it. |
 
 ## What you have now

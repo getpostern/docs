@@ -55,6 +55,8 @@ because that is what the Console prints.
 | `health_word`: one connection's health in one word | **the health word** | health status, health state, status (`status` and `health` are other fields) |
 | the dated versions of the MCP standard | **revision `2026-07-28`**, **an older revision** | MCP version, era, protocol version (in prose), the new protocol |
 | an exact `https://host:port` origin the owner allows on a private network | **a private callback origin** | allowlisted origin, trusted host, exception |
+| to have Plaid remove a bank's Item, so it stops and is no longer billed | **unlink** (the Console's verb) | cancel the Item, remove the Item, stop the Item, revoke the link (keep `revoke the link` where the Console prints it) |
+| to state in the Console that you hold a copy of the master key | **acknowledge** (the Console's and the boot banner's verb) | confirm the backup, mark as backed up, dismiss the banner |
 
 ## 2 · Words banned outright
 
