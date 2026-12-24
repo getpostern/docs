@@ -67,12 +67,31 @@ key file is `/app/.pci/master.key`, inside that volume, never in your checkout.
   then run `docker compose up -d app`. Nothing needs to be restored.
 </Note>
 
-### A disconnect removes the credential, not the data
+### What Disconnect and Revoke remove
 
-Postern sets the connection and its credential to revoked, so nothing schedules
-another sync. Then it deletes the encrypted access token, the refresh token and
-the stored client secret from the vault. The cached rows are a third thing, and
-Postern leaves them alone.
+A connection's page has two controls under **Lifecycle** that end a source. They
+remove different things.
+
+| | **Disconnect** | **Revoke** |
+|---|---|---|
+| Where it is | On every connection's page. The row reads **Disconnect** and the sector, such as **Disconnect Finance**. | Only where one credential feeds more than one sector, in the row `Revoke the <Provider> credential` with the button `Revoke all <n>`. On Home Assistant, in the row `Remove the token` with the button `Remove token`. |
+| To confirm, you type | `disconnect` | the provider's name, such as `iCloud` or `Home Assistant` |
+| The cached rows | Deleted, for this connection. | Kept, as read-only history. |
+| The connection | Deleted. The Console says `Disconnected.` and goes back to **Sources**. | Kept, and marked revoked, with every connection on that credential. Its page reads `<Provider> · <Sector> was removed.` |
+| The credential in the vault | Deleted, with its access token and refresh token, once no other connection uses it. | Its access token and refresh token are deleted at once. |
+| At the source | Nothing is sent, except for a Plaid bank. [Postern asks Plaid to unlink it first](/connect/plaid#disconnect). | Nothing is sent. |
+
+On a credential that feeds several sectors, the Revoke row's description reads
+`Disconnects <sectors> and deletes the shared credential from the vault.` The
+cached rows of those sectors stay. After a Revoke the Console says
+`Revoked the <Provider> credential.`
+
+A connection that Revoke removed keeps its page. To delete its rows too, press
+**Disconnect** there. The row then reads
+`Removes <Sector>'s cached data and this connection row.`
+
+Neither act touches the provider apps you saved under **Settings** →
+**Provider apps**. **Clear** on that row removes one.
 
 ### Rotating the master key
 

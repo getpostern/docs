@@ -56,7 +56,10 @@ because that is what the Console prints.
 | the dated versions of the MCP standard | **revision `2026-07-28`**, **an older revision** | MCP version, era, protocol version (in prose), the new protocol |
 | an exact `https://host:port` origin the owner allows on a private network | **a private callback origin** | allowlisted origin, trusted host, exception |
 | to have Plaid remove a bank's Item, so it stops and is no longer billed | **unlink** (the Console's verb) | cancel the Item, remove the Item, stop the Item, revoke the link (keep `revoke the link` where the Console prints it) |
-| to state in the Console that you hold a copy of the master key | **acknowledge** (the Console's and the boot banner's verb) | confirm the backup, mark as backed up, dismiss the banner |
+| to state in the Console that you hold a copy of the vault key | **acknowledge** (the Console's and the boot banner's verb) | confirm the backup, mark as backed up, dismiss the banner |
+| the 32 bytes that unlock the vault | **the vault key**: the Settings row is **Vault key**, its confirm asks `Acknowledge that you hold a copy of the vault key?`, and the boot banner prints `VAULT KEY IS NOT BACKED UP` | the encryption key, the secret key. **the master key** appears only where Postern itself prints it: two Settings strings (`The master key plus a pg_dump tarball, run on the box.` and `In Docker, the master key lives in the pci_master_key volume. …`), and the names `PCI_MASTER_KEY`, `PCI_MASTER_KEY_ID`, `PCI_MASTER_KEY_PATH`, `master.key` and `MasterKeyError`. Quote those as they are. Prose that already says "master key" changes when its page is next rewritten, not by a mass rename |
+| the control under **Lifecycle** that deletes one connection and its cached rows | **Disconnect** | revoke |
+| the control under **Lifecycle** that ends a credential and keeps its rows | **Revoke** (the button reads `Revoke all <n>`; on Home Assistant, `Remove token`) | disconnect (its own description says `Disconnects <sectors> …`: quote that as it is) |
 
 ## 2 · Words banned outright
 

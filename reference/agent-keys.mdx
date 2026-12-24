@@ -172,8 +172,11 @@ codes and tokens outright, because a rotate answers a compromise.
 
 Erase, disconnect and revoke are three separate acts. Erase drops cached rows and
 leaves the connection connected and the credential in the vault. Disconnect
-removes that connection's credential from the vault. Revoke ends an agent's key,
-touches no source credential, and changes nothing upstream.
+deletes the connection and its cached rows, and its credential once no other
+connection uses it. Revoke ends an agent's key, touches no source credential, and
+changes nothing upstream. The **Revoke** on a source's own page is a fourth act.
+It ends that source's credential and keeps its rows.
+[What Disconnect and Revoke remove](/reference/vault#what-disconnect-and-revoke-remove).
 
 Postern never receives a provider password for an OAuth source. For Microsoft you
 paste only an Application (client) ID, a public identifier, and Microsoft hands

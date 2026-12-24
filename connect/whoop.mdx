@@ -290,10 +290,14 @@ WHOOP is read-only. There is nothing here for an agent to act on —
 What you carry from here: the WHOOP membership, and the app registration at WHOOP. Delete that app,
 or let the sign-in lapse, and the next sync stops.
 
-Disconnect in the Console. Postern then deletes the access token, the refresh token and the client
-secret from the vault. [It also marks the connection and its credential revoked](/reference/vault#a-disconnect-removes-the-credential-not-the-data).
-The connection's page then reads **WHOOP · Health was removed.**, with the note **Its credential is
-gone. Re-add WHOOP from Add a source to start a new connection.** Your synced rows stay. To reconnect, paste the client ID and secret again.
+To remove WHOOP, open its page from **Sources**. Under **Lifecycle**, the row **Disconnect Health**
+reads `Removes Health's cached data and this connection. Re-add it anytime.` Press **Disconnect**.
+Type `disconnect` into **Type disconnect to confirm**. Press **Disconnect Health**. Postern deletes
+the connection and its cached rows. It deletes the access token and the refresh token from the
+vault. It sends nothing to WHOOP, so your app at WHOOP stays as it is. The client ID and secret you
+saved stay too, on the **Whoop** row under **Settings** → **Provider apps**.
+[What Disconnect and Revoke remove](/reference/vault#what-disconnect-and-revoke-remove).
+To reconnect, paste the client ID and secret again.
 
 ## Next
 
