@@ -10,7 +10,7 @@ across two pages.
 
 **The one exception:** a string that appears on a screen is quoted exactly as it
 appears, in code font or bold, even when it breaks a rule here. The reader must be
-able to match our words to their screen. `Poll cadence` stays `Poll cadence`
+able to match our words to their screen. `Sync every` stays `Sync every`
 because that is what the Console prints.
 
 ---

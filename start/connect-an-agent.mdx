@@ -39,9 +39,8 @@ A sector is one area of your life: finance, mail, calendar, contacts, health, ho
 It is the smallest thing you can grant.
 
 A new key can reach nothing until you tick a sector. A key with no sectors connects
-successfully, and Postern then denies every read. The form warns you under the button: `No
-sectors granted yet — this key would be denied everything until you edit its
-grants.` A connection that succeeds can still answer nothing.
+successfully, and Postern then denies every read. The form warns you beside the button: `No
+sectors yet: this key would be denied everything.` A connection that succeeds can still answer nothing.
 [Default-deny](/reference/grants-and-sectors#default-deny).
 
 A grant covers read and act across every provider in that sector, and there is
@@ -49,8 +48,8 @@ nothing narrower. Only Home Assistant has anything to act on today.
 [What a grant covers](/reference/grants-and-sectors#what-a-grant-covers).
 
 To widen a key, click the agent's name and tap the sector you want under
-**Grants**. Postern saves at once and prints `Tap to toggle; the change applies at
-the agent's next session.` Postern ends that agent's live sessions when you change
+**Grants**. Postern saves at once, and the line under the toggles reads `Changes apply
+from the agent's next call.` Postern ends that agent's live sessions when you change
 a grant, so the new sectors apply the next time it connects. The key itself does
 not change, so you paste nothing a second time. [Read a grant, and change
 it](/reference/grants-and-sectors#read-a-grant-and-change-it).
@@ -80,7 +79,7 @@ destroy](/reference/agent-keys#revoking-rotating-and-removing).
 
 Open Console → **Agents & keys** and scroll to the bottom of the page. The last
 section reads **Connect an agent**. It shows **MCP endpoint** with its own **Copy**
-button, then three columns: **Local · stdio**, **Remote · bearer** and
+button, then **Show recipes**. Press it. Two columns open: **Remote · bearer** and
 **Hosted · claude.ai, ChatGPT**.
 
 1. Under **Remote · bearer**, press **Copy recipe · keyless**. The Console answers
@@ -114,15 +113,12 @@ Use the address the Console prints, not the one above. Your port may differ.
   Where the address should be, the Console prints a sentence instead. Which sentence
   tells you what to do.
 
-  `This gateway isn’t serving MCP, so it has no address to point an agent at. Set
-  MCP_HTTP_PORT on the box and restart it.` — or, on the screen after you create a key, `This
-  gateway isn’t serving MCP yet, so it has no address to pair with this key.` Both
-  mean the same thing. Open `.env` beside `docker-compose.yml`. Add the line
+  `This gate serves no MCP endpoint. Set MCP_HTTP_PORT on the box and restart it.`
+  The screen after you create a key prints only the first sentence. Open `.env` beside `docker-compose.yml`. Add the line
   `MCP_HTTP_PORT=8788`. Save it. In that same folder, run `docker compose up -d`.
 
-  `This gateway didn’t answer with its exposure state — the request failed, which
-  says nothing about how the gate is configured. Reload to try again.` — the
-  Console's own request failed. Reload the page.
+  `The gate’s address could not be read. Reload to try again.` The Console's own
+  request failed. Reload the page.
 </Note>
 
 </Step>
@@ -175,8 +171,7 @@ Postern supports Claude Desktop through a bridge that Claude Desktop starts for
 itself: `mcp-remote`. To Claude Desktop the bridge is a program; to Postern it is an
 ordinary agent. It needs the same two values as every block on this page — the `/mcp`
 address, and the header `Authorization: Bearer <your-agent-key>`. Take both from
-**Remote · bearer** in Console → **Agents & keys**, which is where the Console sends
-you too.
+**Remote · bearer** in Console → **Agents & keys**, under **Show recipes**.
 
 Claude Desktop reads a file called `claude_desktop_config.json`. On macOS it sits at
 `~/Library/Application Support/Claude/claude_desktop_config.json`.
@@ -211,7 +206,8 @@ end shows it.
   the Console and try again.`
 </Warning>
 
-**Copy the address.** Open Console → **Agents & keys** → **Set up the bridge →**. The
+**Copy the address.** Open Console → **Agents & keys**, press **Show recipes**, then
+**Set up the bridge →**. The
 reveal screen's **Connect a hosted client (claude.ai, ChatGPT) →** opens the same
 page. Under **Paste this into claude.ai or ChatGPT**, press **Copy**. The value is
 your published address plus `/mcp` — if Settings saved
@@ -265,14 +261,14 @@ machine. [Connect ChatGPT](/connect/chatgpt) walks it end to end.
 - Console → **The ledger** shows a new row: your agent's name under **Who**,
   `describe_context` under **Tool**. Leave the **Sector** filter off —
   `describe_context` belongs to no sector, and that filter drops exactly those rows.
-- That row's **Decision** column is empty, not `deny`.
+- That row's **Decision** column is empty, not **Denied**.
 
 ## If something went wrong
 
 | What you see | What to do |
 |---|---|
 | Your agent lists no Postern tools after the restart | Check three things. You pasted the whole block, from the first `{` to the last `}`. You deleted the angle brackets around `<your-agent-key>`. You quit the agent and started it again, rather than reload a window. [Put the key into your agent and restart it](#paste-and-restart). |
-| `This gateway isn’t serving MCP, so it has no address to point an agent at. Set MCP_HTTP_PORT on the box and restart it.` | Open `.env` beside `docker-compose.yml`. Add the line `MCP_HTTP_PORT=8788`. Save it. In that same folder, run `docker compose up -d`. [Copy the config block](#connect-config). |
+| `This gate serves no MCP endpoint. Set MCP_HTTP_PORT on the box and restart it.` | Open `.env` beside `docker-compose.yml`. Add the line `MCP_HTTP_PORT=8788`. Save it. In that same folder, run `docker compose up -d`. [Copy the config block](#connect-config). |
 | The agent connects, and every read comes back denied | That key opens no sectors. Console → **Agents & keys** → the agent's name → tap a sector under **Grants**. The key does not change; the agent's session ends there, so connect it again. [Check what your key opens](#agent-key). |
 | The agent answers empty, and Console → **The ledger** shows no new row | Nothing reached Postern. An agent can describe a call it never made, so trust the record over the answer. A key that arrived and that Postern refused writes a row of its own: no name under **Who**, `initialize` under **Tool**, and nothing under **Sector** — so leave the **Sector** filter off to see it. Check the address and the key, then try once more. |
 | claude.ai says `Couldn't connect to the server. Check that the URL points to a valid MCP server.`, or `Couldn't reach Postern. You can check the server URL and verify the server is running.` | claude.ai could not reach you. Both are about the address, and the usual cause is a port other than 443. Fix the address, wait five minutes, then try once. [Publish an address](#hosted). |
@@ -301,9 +297,9 @@ reads **Add your first source**. That is the next thing to do, not a repair.
 Pick the source you can finish now.
 
 <Columns cols={2}>
-  <Card title="Connect Google and Gmail" href="/connect/google">
-    your own Google Cloud app + one app password · about 20 minutes · weekly
-    re-consent until you publish to production
+  <Card title="Connect Google" href="/connect/google">
+    a Google account with 2-Step Verification · about 5 minutes · one app password for mail,
+    calendar and contacts
   </Card>
   <Card title="Connect Apple Health" href="/connect/apple-health">
     Health Auto Export on your iPhone · about 10 minutes · push, not pull

@@ -22,8 +22,7 @@ description: "One trip through Plaid's own window links one bank, and each bank 
     connect-your-bank window.
 </Info>
 
-This page documents Production, and Production is what the Console saves. The Plaid card says so
-itself: `Console defaults to Production.` Plaid's Sandbox links a fake bank, not yours —
+This page documents Production, and the Console always saves a Plaid app as Production. Plaid's Sandbox links a fake bank, not yours —
 [it is for testing only](#sandbox-is-for-testing-only).
 
 Every Plaid screen quoted below comes from one recorded run, on 29–30 July 2026. That run was on
@@ -75,14 +74,9 @@ The Console tells you where to go. Open **Sources**, press **Add a source**, the
 The card's left column is headed **Register your app**, which the screen prints in capitals. It
 carries 3 numbered lines:
 
-1. `Sign in at dashboard.plaid.com → Team Settings → Keys.`
+1. `Sign in at dashboard.plaid.com → Developers → Keys.`
 2. `Copy your client_id and the Production secret.`
-3. `Request Production access if you haven’t — Plaid approves it.`
-
-<Note>
-  The card's first line is out of date. Plaid's dashboard has no Team Settings item. Follow this
-  page instead, and expect the card to be corrected.
-</Note>
+3. `New US and Canada teams start on the free Trial, no Production request. An older team requests Production access first.`
 
 In Plaid's dashboard, the left rail groups its items. Under **PLATFORM**, open **Developers** and
 select **Keys**. The address is
@@ -104,8 +98,7 @@ step where the wrong one gets copied. A Sandbox secret is not refused loudly: Po
 Plaid's production host rejects the call, and no bank ever links.
 
 The Client ID is the same string in every Plaid environment. Each environment has its own secret.
-Postern saves what you paste here as a Production app, and the card's own note says so:
-`Console defaults to Production.`
+Postern saves what you paste here as a Production app.
 
 {/* WITNESSED 2026-08-07 — evidence/witness/plaid-dashboard.md, the founder's own live dashboard,
     1 capture (shots/plaid-dashboard-keys-2026-08-07.png). It settles the nav (Developers → Keys,
@@ -251,8 +244,8 @@ Leave the **Link your banks** panel open. It checks every few seconds, and reads
 When you finish at Plaid, the bank appears on that panel with the status `ok`. The button changes
 from **Continue in Sources** to **Done — go to Sources**. Press it.
 
-**Sources** now carries a **Plaid** group. Its row reads `byo app · finance` and
-`feeds 1 bank · every 6h, all of them`, with **Add a bank** and **Edit app** beside it. Your bank
+**Sources** now carries a **Plaid** group. Its row reads `own app · finance` and
+`1 bank · every 6h`, with **Add a bank** and **Edit app** beside it. Your bank
 sits beneath it as its own row.
 
 <Frame caption="This panel is the Console, not Plaid. While it waits it reads waiting for the first bank and its button reads Continue in Sources. When the bank lands, that button reads Done — go to Sources.">
@@ -263,18 +256,16 @@ sits beneath it as its own row.
 </Frame>
 
 A bank that has not synced yet reads `0 accounts` under **Coverage**, and `never` under
-**Last heard**. The **Finance** sector reads `Awaiting first sync`. That is normal.
+**Last synced**. The **Finance** sector reads `Awaiting first sync`. That is normal.
 Press **Sync now**, or wait.
 
 Postern checks every Plaid bank at the same rate: every 6 hours, and never faster than 15 minutes.
 
-A bank's own page shows that rate under **Poll cadence**, read-only. Beside it sit `— set once, for
-all Plaid banks` and a link **Change it on the Plaid group →**. That link lands on **Sources**, which
-carries no cadence control for Plaid. You cannot change the rate from the Console today.
+A bank's own page shows that rate under **Sync every**, read-only. You cannot change the rate from
+the Console today.
 
 <Note>
-  One trip through Plaid Link links one bank. The panel says `bank(s)` because that is Plaid's
-  wording.
+  One trip through Plaid Link links one bank.
   [A multi-bank trip needs a Plaid user token Postern cannot get.](/reference/provider-sign-ins#plaid-never-shows-postern-your-bank-sign-in)
 
   For the next bank, open **Sources**, find the **Plaid** group header, and press **Add a bank**.
@@ -342,7 +333,7 @@ It does complete — the recorded run of 29–30 July 2026 walked it end to end 
 the Console.
 
 The Console has no environment picker. **Save & add a bank** saves your app as Production whatever
-secret you type — the card's own note reads `Console defaults to Production.` So save the Sandbox app
+secret you type. So save the Sandbox app
 past the Console, then use the Console's own button.
 
 <Warning>
@@ -381,8 +372,8 @@ It ends at `Success`, over `Your account has been successfully linked to Postern
 
 `.env` is the other way in, and it dead-ends. Set `PLAID_CLIENT_ID`, `PLAID_SECRET` and
 `PLAID_ENV=sandbox` in `.env`, beside `docker-compose.yml`, then run `docker compose up -d` again.
-Postern reads those 3 variables only until you save a Plaid app. The Console cannot drive them: its
-Plaid screen still reads `not configured`, and its only button saves a Production app, which
+Postern reads those 3 variables only until you save a Plaid app. The Console cannot drive them: the
+**Plaid** row under **Settings** → **Provider apps** still reads `not configured`, and the Plaid screen's only button saves a Production app, which
 overwrites them. Use the command above instead.
 
 To go back to Production, open **Settings**, find **Provider apps**, and press **Clear** on the
@@ -395,12 +386,12 @@ that used the old app refreshes again until you save one.
   many banks feed it.
 - Each bank's **Cadence** cell reads a time, not `consent lapsed`.
 - Open **Settings** and find **Provider apps**: **Plaid** reads `configured`.
-- After the first sync, a bank's **Coverage** reads more than `0 accounts`, and its **Last heard**
+- After the first sync, a bank's **Coverage** reads more than `0 accounts`, and its **Last synced**
   reads a time rather than `never`.
-- A bank that also arrives through SimpleFIN carries `also arrives via SimpleFIN — served as one`.
+- A bank that also arrives through SimpleFIN carries `merged with SimpleFIN`.
   Postern merges 2 rows on its own only when both providers publish the last 4 digits. Otherwise it
-  asks `Is this the same account, seen twice?` on its own screen. Answer **They’re the same account**
-  or **Keep them separate**, and it stays answered.
+  asks `Is this the same account, seen twice?` on its own screen. Answer **They’re the same account**,
+  or press **Decide later** to leave the question open. The Console cannot undo a merge.
 - Ask an agent with a **finance** grant: *which finance sources can you see, and how fresh are they?*
   It names the Plaid bank and its standing. It names the consent expiry date too, once Plaid
   publishes one. You grant **finance** at **Agents & keys** —
@@ -416,7 +407,7 @@ that used the old app refreshes again until you save one.
 | The bank row reads `0 accounts` and `never` | Nothing has synced yet. Press **Manage →** on that row, then **Sync now** — [Watch the bank land in the Console](#first-bank). |
 | **Reconnect at Plaid** does not bring a bank back | Plaid no longer holds that Item, or your Plaid team hit its bank cap or spent its credits. Link the bank again with **Add a bank**, or free a slot at Plaid — [Reconnect a bank when its consent lapses](#reconnect). |
 | No bank refreshes any more after you pressed **Clear** in **Settings** → **Provider apps** | Postern no longer holds that app. Paste the `client_id` and the Production secret again — [Save your app and open Plaid Link](#configure). |
-| The Console's Plaid screen reads `not configured` after you set the `PLAID_` variables | Environment variables never make that screen ready. Paste your keys at **Sources** → **Add a source** → **Plaid** instead — [Copy your client ID and Production secret](#keys). |
+| The **Plaid** row under **Settings** → **Provider apps** reads `not configured` after you set the `PLAID_` variables | Environment variables never make that row read `configured`. Paste your keys at **Sources** → **Add a source** → **Plaid** instead — [Copy your client ID and Production secret](#keys). |
 | `http://localhost:8787` does not open | Postern runs on another machine. [Set up remote access](/start/remote-access), then return to [Save your app and open Plaid Link](#configure). |
 
 ## What you have now
@@ -452,8 +443,8 @@ What this costs you from here:
   <Card title="Connect Apple Health" href="/connect/apple-health">
     Health Auto Export on your iPhone · about 10 minutes · push, not pull
   </Card>
-  <Card title="Connect Google and Gmail" href="/connect/google">
-    your own Google Cloud app + one app password · about 20 minutes · weekly re-consent until you
-    publish to production
+  <Card title="Connect Google" href="/connect/google">
+    a Google account with 2-Step Verification · about 5 minutes · one app password for mail,
+    calendar and contacts
   </Card>
 </Columns>

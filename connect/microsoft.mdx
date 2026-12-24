@@ -177,11 +177,11 @@ Microsoft connections: mail, calendar and contacts.
 
 <Step title="Wait for the first sync" titleSize="h2" id="first-sync">
 
-On **Sources**, the three new rows read `Awaiting first sync`. That is normal. The sign-in creates
-the connections; it starts no sync.
+On **Sources**, the three new rows read `never` under **Last synced**. That is normal. The sign-in
+creates the connections; it starts no sync. Open a row and its page reads `Awaiting first sync`.
 
-Postern picks up new connections within about 60 seconds. Each row then reads `Syncing…`, and then a
-`Last synced` time. Until then, an agent that asks for mail gets an empty answer, not an error.
+Postern picks up new connections within about 60 seconds. Each page then reads `Syncing…`, and each
+row then shows a time under **Last synced**. Until then, an agent that asks for mail gets an empty answer, not an error.
 
 </Step>
 
@@ -226,7 +226,7 @@ connection.
 | `{"error":"invalid or expired state"}` | The 10 minutes ran out, or you used the sign-in twice. Postern stored nothing. Start the sign-in again — [Paste the client ID and approve the sign-in](#console-consent). |
 | The Console reads **Microsoft did not complete the sign-in.** | Microsoft refused the sign-in, and Postern stored nothing. Read Microsoft's code under that line, correct the registration, then sign in again — [Paste the client ID and approve the sign-in](#console-consent). |
 | Fewer than three connections after a consent that looked successful | The consent granted fewer than four permissions. Press **Save & sign in with Microsoft** again and approve all four — [Paste the client ID and approve the sign-in](#console-consent). |
-| The three rows still read `Awaiting first sync` | Postern picks up new connections within about 60 seconds. Reload **Sources** — [Wait for the first sync](#first-sync). |
+| The three rows still read `never` under **Last synced** | Postern picks up new connections within about 60 seconds. Reload **Sources** — [Wait for the first sync](#first-sync). |
 
 ## What you have now
 
@@ -240,7 +240,7 @@ Three read-only connections out of one consent.
 
 - **None of the three can write.** The connector carries no actions. No agent can send mail, change
   an event, or add a contact through Postern.
-- **Postern checks Microsoft every 5 minutes.** That is also the fastest it will go. **Poll cadence**
+- **Postern checks Microsoft every 5 minutes.** That is also the fastest it will go. **Sync every**
   on a connection's page only offers slower settings.
 - **The app registration stays yours at Entra.** Microsoft keeps the sign-in alive as long as
   Postern uses it once every 90 days.

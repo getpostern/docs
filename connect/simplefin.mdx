@@ -145,8 +145,7 @@ with a SimpleFIN row on it.
 </Note>
 
 <Note>
-  If SimpleFIN is already connected, the card says so first:
-  `SimpleFIN is already connected. Connecting again replaces the stored credential — it won’t create a second copy.`
+  If SimpleFIN is already connected, the card says so first: `SimpleFIN is already connected.`
   Tick **Yes — replace the stored credential.** to release the button, which then reads
   **Reconnect SimpleFIN**.
 </Note>
@@ -159,9 +158,7 @@ Postern syncs the moment it connects, so `SimpleFIN connected.` also means the f
 
 In the Console, open **Sources**. The **Coverage** cell on the SimpleFIN row counts what arrived —
 `3 accounts`, or `1 account` — and never `0 accounts`. Under the row Postern prints your banks'
-names with ` · ` between them, then
-`One link carries all <n> — which banks are in it is chosen at SimpleFIN Bridge ↗`. With one bank
-that line reads `One link carries it`.
+names with ` · ` between them, then `Banks are chosen at SimpleFIN Bridge.`
 
 What arrives: accounts with their balances, posted transactions, and investment positions for the
 accounts that report them.
@@ -202,10 +199,8 @@ once your bank finalises it.
 In the Console, open **Sources**. On the SimpleFIN row, press **Manage →**, the last cell on the
 right.
 
-Under **Controls**, **Poll cadence** is a row of chips: `2h`, `6h`, `12h`, `1d`. That is how often
-Postern checks for new data. A new connection sits on `6h`. Press another chip to change it. The
-gloss under the chips reads
-`How often Postern re-syncs this connection. Minimum 2h — a faster override is clamped to that floor.`
+Under **Controls**, **Sync every** is a row of chips: `2h`, `6h`, `12h`, `1d`. That is how often
+Postern checks for new data. A new connection sits on `6h`. Press another chip to change it.
 
 2h is the floor, and the Console offers nothing faster. SimpleFIN caps how many times a day a token
 may ask, and disables a token that goes past that cap. Its own data refreshes about once a day, so a
@@ -223,8 +218,8 @@ Your choice takes effect within about a minute. No restart. If the Console answe
 
 - **Sources** shows a SimpleFIN row whose **Coverage** cell reads more than `0 accounts`.
 - The line under that row names every bank you linked at the Bridge.
-- The **Last heard** cell reads `just now`, or a time in minutes — not `never`.
-- The connection page shows one **Poll cadence** chip already chosen.
+- The **Last synced** cell reads `just now`, or a time in minutes, not `never`.
+- The connection page shows one **Sync every** chip already chosen.
 - **Sync now** on that page answers `Synced — <n> updated.`; a second run a minute later answers
   with a smaller number, or `0`.
 

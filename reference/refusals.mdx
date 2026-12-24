@@ -11,7 +11,7 @@ description: "Where the sector check happens, the two refusal shapes on each sur
   - **The surface changes the answer.** The REST read mirror on the Console port
     and the agent port answer the same refusal in opposite shapes.
   - **Read the agent's own status first.** Click **Agents & keys**, click the
-    agent, and look at its line and its lit toggles.
+    agent, and look at its line and its sectors under **Grants**.
 </Info>
 
 ## Where the check happens
@@ -39,7 +39,7 @@ answers its own refusals differently — see below.
 | What the agent sees | What it means | Does it write a row? | What to do |
 |---|---|---|---|
 | `401` with `{"error":"unauthorized"}` | The request presented no key Postern could read. | No. A missing or malformed key writes nothing. | Check the `Authorization: Bearer` line in the agent's config. |
-| `403` with `{"error":"access denied"}` | Postern read the key and said no: an unknown, revoked or expired key, or an ungranted sector. | It depends which. An **ungranted sector** writes a `deny` row. An unknown, revoked or expired **key** writes nothing here, because the mirror resolves the key before it reaches the code that records anything. | Click **Agents & keys**, click the agent, and check its status and its lit toggles. |
+| `403` with `{"error":"access denied"}` | Postern read the key and said no: an unknown, revoked or expired key, or an ungranted sector. | It depends which. An **ungranted sector** writes a `deny` row. An unknown, revoked or expired **key** writes nothing here, because the mirror resolves the key before it reaches the code that records anything. | Click **Agents & keys**, click the agent, and check its status and its sectors under **Grants**. |
 
 **The agent port is the other way round.** It answers `Unauthorized` (`401`) to a
 key it refuses, and it does write a row — against the tool `initialize`, with the
@@ -129,9 +129,9 @@ enforce](/reference/audit-log).
 ## Confirm it works
 
 - Ask the agent for something in a sector you did not grant. It is refused, and a
-  row appears under **Recent passage** with `deny` and that sector.
+  row appears under **Recent passage** with `denied` and that sector.
 - Ask it for something in a sector you did grant. It answers, and the row reads
-  `allow`.
+  its outcome, usually `ok`.
 - Point an agent at Postern with a key you have revoked. The agent port answers
   `Unauthorized` (`401`), and a row appears against `initialize` with reason
   `revoked` and no agent name.
@@ -141,7 +141,7 @@ enforce](/reference/audit-log).
 | What you see | What to do |
 |---|---|
 | `401` and `{"error":"unauthorized"}` | Postern could not read a key at all. Check the `Authorization: Bearer` line in the agent's config, and that the word `Bearer` has a key behind it. |
-| `403` and `{"error":"access denied"}`, and the agent's toggles look right | The key itself failed — unknown, revoked or expired. Click **Agents & keys** and read the agent's line. |
+| `403` and `{"error":"access denied"}`, and the agent's sectors look right | The key itself failed — unknown, revoked or expired. Click **Agents & keys** and read the agent's line. |
 | `access denied: <sector>` on one sector only | That sector is not granted. Click **Agents & keys**, click the agent, and tap it under **Grants**. The change lands at the agent's next session, or at its next request on MCP revision `2026-07-28`. |
 | A refusal you cannot find in the record | Filter by agent, not by sector. A refused key writes no sector, and the REST read mirror writes nothing at all for a refused key. |
 | The agent is refused and you are not | You are the operator. Anything from the machine Postern runs on holds every sector with no key. That says nothing about the agent's grant. |

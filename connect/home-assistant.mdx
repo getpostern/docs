@@ -100,19 +100,18 @@ changes weeks later and this connection stops.
 In the Console, go to **Sources** → **Add a source** → **Home Assistant**. The card has two fields.
 
 Put the address from step 2 into **Instance URL**. It must start with `http://` or `https://`.
-Without that the Console answers *"That isn’t a URL — your Home Assistant address starts with
-http:// or https://, e.g. http://192.168.1.50:8123."*
+Without that the Console answers *"Start with http:// or https://, e.g. http://192.168.1.50:8123."*
 
 Put the token from step 1 into **Long-lived token**. An empty field answers *"Paste the long-lived
 access token you copied from Home Assistant."*
 
 Press **Connect Home Assistant**. A message reads *"Home Assistant connected."* The Console returns
-to **Sources**. The new connection appears under **home** with the badge **Awaiting first push**.
+to **Sources**, which lists **Home Assistant**. Open its row: the page reads **Awaiting first push**.
 
-That badge is normal. Home Assistant sends changes the moment they happen, and nothing has arrived
+That is normal. Home Assistant sends changes the moment they happen, and nothing has arrived
 yet. There is no schedule to set. Postern rescans its connections every 60 seconds, so the
-connection comes up within about a minute. No restart, nothing to press. The badge then disappears
-and the connection reads **Instant — connected**.
+connection comes up within about a minute. No restart, nothing to press. The page then shows a
+time under **Last synced**, and the **Cadence** cell on **Sources** reads `push · instant`.
 
 <Note>
   **Unreachable**, with *"can't reach source — retrying"*: nothing answered at that address. Postern
@@ -125,7 +124,7 @@ and the connection reads **Instant — connected**.
 </Note>
 
 To correct either value, paste it on this same card. The card reads *"Home Assistant is already
-connected. Connecting again replaces the stored credential — it won't create a second copy."* Tick
+connected."* Tick
 **Yes — replace the stored credential.** and press **Reconnect Home Assistant**. The next scan
 restarts the connection within a minute.
 
@@ -135,11 +134,11 @@ restarts the connection within a minute.
 
 ## Confirm it works
 
-- Console → **Sources** → the **Home Assistant** row: under **Live stream**, the words **Stream
-  down** are absent.
-- The line beneath reads *last event* with a time on it, not *no events yet*.
+- Console → **Sources** → **Manage →** on the **Home Assistant** row: under **Stream**, the words
+  **Stream down** are absent, and so is *no events yet*.
+- The status at the top of that page reads **Last synced** with a time.
 - **Entities cached** shows a number above 0.
-- Change a light or a switch in Home Assistant. That *last event* time drops to seconds ago.
+- Change a light or a switch in Home Assistant. That **Last synced** time drops to seconds ago.
 - Ask an agent granted `home` what it can control in your house. It answers with action ids such as
   `home.light.turn_on` and `home.lock.lock`.
 
@@ -183,8 +182,8 @@ tab. Every token's row ends in a trash-can icon, with no words on it. Press the 
 row. The connection then fails at its next check with `auth failed: invalid token`, and stays in
 error until you paste a new one.
 
-To stop it at Postern instead, go to Console → **Sources** → the **Home Assistant** row. Press
-**Remove token**. A confirm step opens, headed **Remove the token**: *"Deletes the long-lived token
+To stop it at Postern instead, go to Console → **Sources** and press **Manage →** on the **Home
+Assistant** row. On that page, press **Remove token**. A confirm step opens, headed **Remove the token**: *"Deletes the long-lived token
 from the vault. Home stops immediately."* Type `Home Assistant` into the field labelled *"Type Home
 Assistant to confirm"*, then press **Remove token** again. That second button stays greyed out
 until the typed name matches exactly, and reads *"Working…"* while it runs. **Cancel** leaves the
@@ -199,8 +198,8 @@ every action stop.
   <Card title="Connect an agent" href="/start/connect-an-agent">
     a key in hand and the Console open · a few minutes, plus a restart of the client you connect
   </Card>
-  <Card title="Connect Google and Gmail" href="/connect/google">
-    your own Google Cloud app and one app password · about 20 minutes · weekly re-consent until you
-    publish to production
+  <Card title="Connect Google" href="/connect/google">
+    a Google account with 2-Step Verification · about 5 minutes · one app password for mail,
+    calendar and contacts
   </Card>
 </Columns>

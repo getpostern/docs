@@ -144,9 +144,9 @@ is the test.
 <Note>
   Postern checks both boxes before it sends anything. An Apple ID that is not an
   email address gets
-  `That doesn’t look like an Apple ID — it should be an email like you@icloud.com.`
+  `An Apple ID is an email address, like you@icloud.com.`
   An empty password box gets
-  `Paste the app-specific password you generated — four groups of four. Postern never sees your Apple ID password, only this one.`
+  `Paste the app-specific password you generated: four groups of four.`
   Both are Postern's own refusals. Postern sent nothing. Correct it and press
   **Connect iCloud** again.
 </Note>
@@ -165,9 +165,8 @@ A healthy connection shows no status word. **Stale**, **Unreachable**, **Error**
 On a large mailbox the first pass runs for minutes. Reload the page and watch the
 count under **Envelopes cached** climb.
 
-**Sync now** waits 30 seconds for the run to finish, then reports
-`Synced — 0 updated.` even when the run has not finished. On a first pass that means
-the sync is still at work, not that the mailbox is empty.
+**Sync now** waits 30 seconds for the run to finish. If the run has not finished by
+then, it reports `Still syncing. It finishes in the background.`
 
 | Connection | What it collects | Checked every |
 |---|---|---|
@@ -175,7 +174,7 @@ the sync is still at work, not that the mailbox is empty.
 | Calendar | Every calendar on the account. Postern stores every date of an event that repeats as its own row, from 90 days back to about 400 days ahead. It does not store a date further out until that event next changes. | 15 minutes |
 | Contacts | Every address book. | 15 minutes |
 
-**Poll cadence**, on each connection's own page under **Controls**, sets how often
+**Sync every**, on each connection's own page under **Controls**, sets how often
 Postern checks. The floor is 5 minutes —
 [why these intervals](/reference/mcp-freshness#what-the-cache-holds-by-source).
 
@@ -196,9 +195,8 @@ Postern checks. The floor is 5 minutes —
   Apple has revoked it. Three connections that stop on the same day after weeks of
   normal syncs is an Apple ID password change and nothing else.
 
-  The Console disables **Sync now** while a connection sits in Error, with *Syncing
-  is held until the connection is restored* beside it. Repair it at Apple instead.
-  Make a new app-specific password —
+  **Sync now** cannot clear it, because Apple refuses the password each time. Repair
+  it at Apple instead. Make a new app-specific password:
   [Create an app-specific password at Apple](#app-password). Go to **Sources** →
   **Add a source** →
   **iCloud**, tick **Yes — replace the stored app-specific password.**, and paste
@@ -214,7 +212,7 @@ Postern checks. The floor is 5 minutes —
 - Sources holds one iCloud group with three connections: mail, calendar and
   contacts.
 - None of the three shows a status word.
-- Each shows a `Last synced` clock, a `Next poll` time, and a count under
+- Each shows a `Last synced` clock, a `Next check` time, and a count under
   `Envelopes cached`, `Events cached` or `Contacts cached`. A zero count with a
   healthy clock is a real answer, not a failure — that connection has nothing
   inside the window it covers.
@@ -229,7 +227,7 @@ Postern checks. The floor is 5 minutes —
 | You closed Apple's screen before you copied the password | Apple cannot show it again. Make a second one and paste that. Take the lost one out of Apple's list with the **⊖** on its row — [Create an app-specific password at Apple](#app-password). |
 | Mail stays empty while calendar and contacts fill up | The **Apple ID** box holds an address that is not `@icloud.com`. Mail accepts your `@icloud.com` address only. Paste again with that address — [Paste it into the Console](#paste). |
 | `icloud-mail: sync failed`, `apple: DAV connect failed`, or `apple: DAV account discovery failed` | The password is wrong, or Apple revoked it. Make a new one, then re-paste it with **Yes — replace the stored app-specific password.** ticked — [Watch the first sync land](#first-sync). |
-| `Synced — 0 updated.` on a mailbox that is not empty | The sync has not finished. Reload the connection's page and watch **Envelopes cached** climb — [Watch the first sync land](#first-sync). |
+| `Still syncing. It finishes in the background.` after **Sync now** | The sync has not finished. Reload the connection's page and watch **Envelopes cached** climb — [Watch the first sync land](#first-sync). |
 
 ## What you have now
 
@@ -254,9 +252,9 @@ read-only history until you remove it separately.
 ## Next
 
 <Columns cols={2}>
-  <Card title="Connect Google and Gmail" href="/connect/google">
-    your own Google Cloud app + one app password · about 20 minutes · weekly
-    re-consent until you publish to production
+  <Card title="Connect Google" href="/connect/google">
+    a Google account with 2-Step Verification · about 5 minutes · one app password for mail,
+    calendar and contacts
   </Card>
   <Card title="Connect an agent" href="/start/connect-an-agent">
     a key you have already created · a few minutes, plus a restart of the client ·

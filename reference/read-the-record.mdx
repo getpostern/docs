@@ -25,7 +25,7 @@ and what it means.
 
 Click **The ledger** in the left nav. The table has six columns: **Time**, **Who**,
 **Tool**, **Sector**, **Args**, **Decision**. Click any row to open the **Ledger
-entry** panel — Time, Agent, Tool, Sector, Decision, Deny reason, Outcome, Result
+entry** panel — Time, Who, Tool, Sector, Decision, Deny reason, Outcome, Result
 count, Request id and **Args (redacted, verbatim)**. Press **Close** or `Esc` to
 dismiss it.
 
@@ -152,7 +152,7 @@ route scopes every query to them.
 ## Confirm it works
 
 - Console → **The ledger** shows at least one row, or the empty state
-  `Nothing has come through the gate yet. Every read and action will be recorded here.`
+  `Nothing has come through the gate yet.`
 - Send a connected agent a message such as *"What can you see in Postern?"*. With
   **Filter by sector** on **All sectors**, a row appears within about 2 seconds,
   with the agent's name under **Who** and `describe_context` under **Tool**.

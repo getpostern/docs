@@ -1,6 +1,6 @@
 ---
 title: "Postern"
-description: "A personal context gateway you run yourself. AI assistants ask Postern; Postern answers from your own machine."
+description: "A personal context gateway you run yourself. AI assistants ask Postern; Postern answers from your own machine, and can tell them when something changes."
 ---
 
 Postern is a personal context gateway you run yourself. It covers six areas of your
@@ -8,6 +8,9 @@ life: finance, mail, calendar, contacts, health and home.
 
 MCP is the standard way AI assistants connect to outside tools. Postern speaks it, so
 Claude, ChatGPT and Cursor connect the same way.
+
+An agent can also ask to be told when something it may read changes, or when a source no
+longer delivers. [Be told what changed](/reference/mcp-changes)
 
 Each agent gets its own key. A new key can reach nothing until you tick a sector.
 Postern records what your agents do. Only Home Assistant lets an agent act as well as
@@ -68,7 +71,7 @@ answers with whatever you connected in it.
 [A new source never changes a grant you already made.](/reference/grants-and-sectors#what-a-grant-covers)
 
 - **Finance** — [SimpleFIN](/connect/simplefin), the one to start with; [Plaid](/connect/plaid) for banks SimpleFIN cannot reach
-- **Mail, calendar and contacts** — [Google and Gmail](/connect/google), [Microsoft](/connect/microsoft), [iCloud](/connect/icloud)
+- **Mail, calendar and contacts** — [Google](/connect/google), [Microsoft](/connect/microsoft), [iCloud](/connect/icloud)
 - **Health** — [Apple Health](/connect/apple-health), which your iPhone sends; [WHOOP](/connect/whoop)
 - **Home** — [Home Assistant](/connect/home-assistant), the only source an agent can act on
 
@@ -86,6 +89,8 @@ and it needs a public address first.
 - [The OAuth bridge](/reference/oauth-bridge) — how a hosted agent signs in, and the eight addresses the internet reaches
 - [Read data](/reference/mcp-reading) — `get_schema`, `query` and `get_record`
 - [Freshness and live reads](/reference/mcp-freshness) — `describe_context`, `fetch_live`, and how often Postern checks
+- [Be told what changed: get_changes and the event methods](/reference/mcp-changes)
+- [Wake-ups: see and stop what each agent asked to be told](/reference/wake-ups)
 - [Act on a source](/reference/mcp-actions) — `list_actions` and `invoke_action`
 - [The audit log](/reference/audit-log) — what a row holds, and what gets no row
 - [Read the record](/reference/read-the-record) — the ledger screen and `GET /api/audit`

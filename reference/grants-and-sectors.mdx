@@ -30,7 +30,7 @@ cannot add one, rename one or split one.
 |---|---|---|
 | `finance` | `finance.account`, `finance.transaction`, `finance.holding` | Plaid, SimpleFIN |
 | `health` | `health.sample`, `health.workout`, `health.sleep_session` | WHOOP, Apple Health |
-| `mail` | message envelopes. Postern never caches bodies or attachments | Gmail, Microsoft, iCloud |
+| `mail` | message envelopes. Postern never caches bodies or attachments | Google, Microsoft, iCloud |
 | `contacts` | one address-book entry per source | Google, Microsoft, iCloud |
 | `calendar` | event occurrences, one row per instance | Google, Microsoft, iCloud |
 | `home` | the last known state of each device or entity | Home Assistant |
@@ -48,7 +48,8 @@ Postern reads the scope list the provider returns with the token, not the list
 Postern asked for. It creates one connection per sector that list covers.
 
 - **Google** — one sign-in becomes two connections, `calendar` and `contacts`,
-  because the consent covered two sectors.
+  because the consent covered two sectors. A Google app password is not a sign-in,
+  and it gives three connections: `mail`, `calendar` and `contacts`.
 - **Microsoft** — Postern requests exactly `Mail.Read`, `Calendars.Read`,
   `Contacts.Read` and `offline_access`, and nothing else on any sign-in. That
   gives three connections. A consent that grants fewer gives fewer connections;
@@ -65,15 +66,15 @@ Postern asked for. It creates one connection per sector that list covers.
 SimpleFIN arrives as one connection that holds every bank linked at the Bridge.
 The Console has no bank picker. SimpleFIN Bridge decides which banks it covers,
 and a bank added or dropped there appears or disappears on the next sync. The
-**Sources** row says so, with your own bank count in place of `<n>`:
-`One link carries all <n> — which banks are in it is chosen at SimpleFIN Bridge ↗`.
+**Sources** row says so, under your banks' names: `Banks are chosen at SimpleFIN Bridge.`
 
 Connect Plaid as well and the same account can arrive through both. Postern's
 dedup engine matches on the institution's domain plus the last 4 digits in the
 account name, and serves one account rather than two. It merges on its own only
 when both providers report a last 4. When one does not, it refuses to guess and
-asks `Is this the same account, seen twice?` Answer once with **They're the same
-account** or **Keep them separate**, and it stays answered.
+asks `Is this the same account, seen twice?` Answer **They’re the same account** to
+merge them, which the Console cannot undo. Or press **Decide later**: Postern stores
+nothing, and the question comes back.
 
 ### A granted sector with no source behind it
 
@@ -87,8 +88,8 @@ looks like one in the record.
 
 A grant works at the level of a whole sector. The same sector list gates reads
 and actions, with nothing per-action, per-tier or per-confirmation beneath it.
-The Console says so under the sector toggles: `Each granted sector covers read
-and act across every provider in it.`
+The Console says so on the **Mint a key** form: `Each sector grants read and act
+across all its providers, nothing narrower.`
 
 There is no confirmation step between an agent's decision and your house, and a
 hosted agent asks no permission per call. Your instruction to the agent is the
@@ -102,9 +103,8 @@ that agent and your data, for as long as the key lives.
 | `home` | **Yes.** Home Assistant serves a live action catalogue, built from its own entity-and-service registry. |
 | `finance`, `health`, `mail`, `contacts`, `calendar` | **No.** Every connector in these five declares an empty action list, so `list_actions` returns nothing and `invoke_action` has nothing to call. |
 
-The **Mint a key** form states it before you grant anything: `A grant covers read
-and act, but only Home has a catalogue to act on today; Finance, Mail, Calendar,
-Contacts, Health are read-only.`
+The **Mint a key** form states it before you grant anything: `Only Home can act
+today; the other 5 sectors are read-only.`
 
 So no agent can move money through Postern, whatever its grant says. Google's
 `calendar` and `contacts` are read-only twice over: the two scopes Postern
@@ -156,8 +156,8 @@ that key's last calls.
 </Warning>
 
 **To change the sectors.** On that same page, tap a sector under **Grants**.
-Postern saves at once — there is no Save button. The hint under the toggles then
-reads `Tap to toggle; the change applies at the agent's next session.`
+Postern saves at once — there is no Save button. The hint under the toggles reads
+`Changes apply from the agent's next call.`
 
 **To create a key.** Click **Agents & keys**, then **Mint a key**. Type a name.
 Tap sectors under **Grant which sectors**. Pick a chip under **Expires**. Press
@@ -185,13 +185,12 @@ and connects, and then every sector check denies it. A freshly installed Postern
 answers on the agent port and grants nothing at all.
 
 Postern does not treat that as an error, and the Console does not block it:
-**Mint the key** needs a name and nothing else. The form says so three times.
+**Mint the key** needs a name and nothing else. The Console says so twice.
 
-| Where on the form | What it reads |
+| Where | What it reads |
 |---|---|
-| Under the sector toggles | `Nothing is granted until you pick it. Tap a sector to toggle it.` |
-| Beside the recap | `no sectors — this key is denied everything` |
-| Under **Mint the key** | `No sectors granted yet — this key would be denied everything until you edit its grants.` |
+| Beside **Mint the key** | `No sectors yet: this key would be denied everything.` |
+| Beside **Opens**, on the screen after it | `no sectors — this key is denied everything` |
 
 That is the intended shape rather than a defect, and it is why a connection that
 succeeds can still answer nothing.
@@ -250,7 +249,7 @@ shape you have.
   you meant to grant.
 - Ask the agent what it can see. It names those same sectors and no others.
 - Ask the agent for something in a sector you did not grant. It is refused, and a
-  row appears under **Recent passage** with `deny`.
+  row appears under **Recent passage** with `denied`.
 
 ## If something went wrong
 

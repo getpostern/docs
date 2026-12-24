@@ -98,8 +98,8 @@ that already holds a valid key reaches that check.
 
 Postern reports the address it is actually serving. Do not assemble one by hand.
 
-If that band prints `This gateway isn’t serving MCP, so it has no address to point an
-agent at. Set MCP_HTTP_PORT on the box and restart it.`, no agent port is running.
+If that band prints `This gate serves no MCP endpoint. Set MCP_HTTP_PORT on the box and
+restart it.`, no agent port is running.
 
 The port is a setting, not a constant, and `8788` is the default. To move it:
 
@@ -169,7 +169,7 @@ those config files read.
 </Warning>
 
 To get it filled in: click **Agents & keys**, scroll to **Connect an agent**, then
-click **Copy recipe · keyless** under **Remote · bearer**. Paste the whole object into
+press **Show recipes**, then click **Copy recipe · keyless** under **Remote · bearer**. Paste the whole object into
 an MCP config file of your agent that stays on this computer. For Cursor, that is an
 `mcp.json` outside any project you commit. Replace `<your-agent-key>` with your own
 key. Restart the agent.

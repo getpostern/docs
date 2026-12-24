@@ -41,7 +41,7 @@ ticked still connects, and Postern then denies every read.
 
 Under **Expires**, press **30 days**, **60 days** or **90 days**. Do not press **Never**: the
 sign-in in step 5 refuses a key that never expires. Once you save an address, the form starts on
-**90 days** and prints `This gate is published. A key you paste into a hosted client should expire.`
+**90 days** and prints `This gate is published: give a hosted client’s key an expiry.`
 
 <Warning>
   Postern cannot show you this key again. It keeps a scrambled copy it can check against, never the
@@ -75,16 +75,16 @@ https://gateway.example-tailnet.ts.net/mcp
 </Warning>
 
 <Note>
-  No **Copy** button, and the pattern `https://your-mac.tailnet.ts.net/mcp` in place of your address?
-  One sentence on that page says which of five things is true.
+  No **Copy** button, and the pattern `https://your-mac.tailnet.ts.net/mcp` or a `—` in place of
+  your address? The page says why, in a status line and the reason under it.
 
   | What the page says | What to do |
   |---|---|
-  | `Bridge is off — agents can only reach this gate with a pasted key` | Nothing was ever published. [Set up remote access](/start/remote-access). |
-  | `Bridge is off — an address is saved but not published yet` | In the folder that holds `docker-compose.yml`, run `docker compose restart app`. |
-  | `Bridge is off — this gateway couldn't read its own exposure setting` | Open Settings → **Remote access**, which says why. |
-  | `This gateway didn’t answer with its bridge status` | About the Console's own request, not about Postern. Reload. |
-  | `Hosted clients egress on port 443 only; on any other port the connection is reset with nothing you'll see.` | Your address is local, plain `http`, or off port 443. Fix it in Settings → **Remote access**. |
+  | `Bridge is off — nothing is published` | Nothing was ever published. [Set up remote access](/start/remote-access). |
+  | `Bridge is off — saved, not published yet` | In the folder that holds `docker-compose.yml`, run `docker compose restart app`. |
+  | `Bridge is off — the exposure setting is unreadable` | Open Settings → **Remote access**, which says why. |
+  | `Bridge status unknown` | The Console could not read the gate's address. Reload. |
+  | `<address> works only on this machine. A hosted client can never reach it.`, `<address> is plain http. Hosted clients require https.` or `<address> uses port <port>. Hosted clients connect on 443 only; other ports fail silently.` | Your address is local, plain `http`, or off port 443. Fix it in Settings → **Remote access**. |
 </Note>
 
 </Step>
@@ -147,8 +147,8 @@ A second tab opens on your own address, served by your own Postern. Step 5 happe
   If ChatGPT says instead that it could not reach your server, and nothing appears in your logs:
   nothing arrived, so there was nothing to log. Fix the address in step 2, then wait five minutes
   before you retry. The Console says the same thing under the address:
-  `If claude.ai or ChatGPT says it can't connect, fix the address, wait five minutes, and try once: a
-  hosted client remembers a failed check for a few minutes.`
+  `Postern cannot confirm this is served publicly. If a client cannot connect, fix the address, wait
+  five minutes, and try once.`
 </Note>
 
 </Step>
@@ -230,9 +230,8 @@ permission per call. A **Postern** entry in the **Sources** rail is the sign tha
 - `chatgpt.com/plugins` lists **Postern** under **Personal → Created by me**.
 - Console → **The ledger** holds a row with `chatgpt` under **Who**.
 - That row names the tool ChatGPT called under **Tool**.
-- Leave the sector filter alone. The Console says why: `One sector at a time also leaves out every
-  call that belonged to no sector — an agent asking what the gate holds, or a handshake the gate
-  refused. Those are still recorded; they just cannot match a sector.`
+- Leave the sector filter alone. With a sector chosen, the Console says why: `This filter hides
+  calls outside any sector. They are still recorded.`
 - An empty answer **with** a row means Postern has no sources yet. No row means nothing arrived.
 
 ## If something went wrong
@@ -259,8 +258,7 @@ Three standing costs come with this.
 - The key now lives on OpenAI's infrastructure and dies on the date you chose. Postern then refuses
   ChatGPT's calls, and to replace the key you work this page again from step 1.
 - Your address stays reachable from the internet until you turn it off in Settings → **Remote
-  access**. That is also what turns the sign-in off: `Stop publishing and the sign-in disappears —
-  nothing else about this gate changes.`
+  access**, and until Postern restarts after that. That is also what turns the sign-in off.
 - ChatGPT asked no permission per call on the run behind this page, so the sectors you ticked are
   its whole boundary for as long as the key lives.
 
@@ -272,9 +270,9 @@ own machine.
 ChatGPT can only answer from sources Postern already holds. Pick the one you can finish now.
 
 <Columns cols={2}>
-  <Card title="Connect Google and Gmail" href="/connect/google">
-    your own Google Cloud app and one app password · about 20 minutes · weekly re-consent until you
-    publish to production
+  <Card title="Connect Google" href="/connect/google">
+    a Google account with 2-Step Verification · about 5 minutes · one app password for mail,
+    calendar and contacts
   </Card>
   <Card title="Connect Apple Health" href="/connect/apple-health">
     Health Auto Export on your iPhone · about 10 minutes · push, not pull

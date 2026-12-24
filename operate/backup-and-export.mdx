@@ -10,9 +10,9 @@ description: "Save the master key and the database in one file, restore them on 
     `docker-compose.yml` and `.env`.
   - **Postern installed and running.** [Install Postern](/start/install) if it is not.
   - **The Console cannot back up.** Settings → **Your data** has a **Back up now** row, and its
-    **Back up** button is disabled. The row says why:
-    `Backup runs on the box — its status isn’t served to the Console.` Backup runs on the machine
-    Postern runs on, and the Console is never told how it went.
+    **Back up** button is disabled. The row says where it runs:
+    `The master key plus a pg_dump tarball, run on the box.` Backup runs on the machine Postern
+    runs on, and the Console is never told how it went.
   - **Postern never backs up on its own.** You decide when to run this, and where the copy goes.
   - **These commands are for macOS and Linux.** Postern runs under Docker, so it should also run
     on Windows. Nobody has tested that. This page has no PowerShell form.
@@ -319,9 +319,9 @@ Now open a real credential:
 3. Click any connection except Apple Health. Apple Health is push-only: it has no **Sync now**
    button, and shows **Pause receiving** instead.
 4. On that connection's page, under **State**, click **Sync now**.
-5. Its status reads `ok`.
+5. Its status reads **Last synced** with a recent time, and shows no error word.
 
-A sync opens that connection's encrypted credential. Every connection back at `ok` is the only
+A sync opens that connection's encrypted credential. Every connection that syncs again is the only
 end-to-end proof that the master key and the database copy belong together. Delete `./restore`, and
 keep the backup file.
 
@@ -396,14 +396,15 @@ Pick one of the three scope cards. Each states what it reaches before anything h
 - **One connection** — `Drop one source's cached rows.` That connection stays connected, and a sync
   fills it again.
 - **A sector** — `Everything in one sector, all providers.` Those connections stay connected.
-- **Everything** — `Every sector, every connection.` Postern keeps its identity and your agent keys.
+- **Everything** — `Every sector's cached rows.` Postern keeps its identity and your agent keys.
   The data is gone.
 
 **One connection** is selected first, as the least destructive. For **One connection** or
 **A sector**, pick the target from the list under the cards. Then arm the erase:
 
-1. Click **Export first**. The guard opens the moment you click, not when the download finishes —
-   so watch that the file arrives.
+1. Click **Export first**. The erase stays locked until the export is done. The bar then reads
+   `Exported. Keep the file safe; it is the only copy.`, and the page asks you to check that the
+   file arrived. If the bar reads `The export failed. Try again.`, the erase stays locked.
 2. Type `ERASE` into the field labelled **Type ERASE to confirm**.
 3. Click **Erase this connection**, **Erase this sector** or **Erase everything**.
 
@@ -478,7 +479,8 @@ to finish it. [Why](/reference/vault#behaviours-you-will-meet)
 - The backup file holds both `master.key` and `pci.dump`. When you hold the key it holds `pci.dump`
   alone, and you can produce the `PCI_MASTER_KEY` value from where you stored it.
 - The backup file also exists somewhere other than the machine Postern runs on.
-- After a restore: a connection you clicked **Sync now** on reads `ok`.
+- After a restore: a connection you clicked **Sync now** on reads **Last synced** with a recent time,
+  and no error word.
 
 ## If something went wrong
 

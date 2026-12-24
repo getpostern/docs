@@ -68,8 +68,8 @@ The Console prints the same example with its own placeholder host,
   Leave this screen and the address stays. The connection page shows it again under
   **Delivery** → **Ingest endpoint**, with a copy control. Only the secret is one-time.
 
-  Come back here once a connection exists and the card reads *A device is already pushing
-  Health data here. Create another endpoint only if you’re adding a second device.* Tick
+  Come back here once a connection exists and the card reads *Apple Health already has an
+  endpoint here. Create another only for a second device.* Tick
   *Yes — create a second ingest endpoint.* and the button reads **Create another
   endpoint**. Take it literally: that is a second connection for a second device, not a
   repair. To fix the phone you already have, use **Rotate secret** instead.
@@ -88,10 +88,10 @@ still looks like it worked.
 The app carries an **Automations** tab. The next three steps happen there.
 
 <Note>
-  Any program that can POST Postern's JSON body with the secret in a header works. The
-  Console's Apple Health card carries that body under *The JSON body Postern expects*,
-  with a **Copy the template** button. The same card describes an iPhone Shortcut built
-  from a *Get Contents of URL* step. Four rules decide whether a payload lands:
+  Any program that can POST Postern's JSON body with the secret in a header works. On the
+  Console's Apple Health card, press **Build the request yourself**. It opens the body
+  under *The JSON body Postern expects*, with a **Copy the template** button, and a line
+  on an iPhone Shortcut built from a *Get Contents of URL* step. Four rules decide whether a payload lands:
 
   - Each `metrics[].name` becomes a metric type.
   - The metric named `sleep_analysis` becomes a sleep session.
@@ -250,10 +250,9 @@ every hour. Then run one automation by hand in the **Automations** tab, rather t
 for the schedule.
 
 In the Console, open **Sources** → **Apple Health**. Until the first push lands the
-connection carries the badge **Awaiting first push**. When it lands, that badge
-disappears, the line reads **Last synced** with a time, and the caption beneath reads
-**Device controlled**. A healthy connection carries no badge, and no next time is
-predicted.
+connection's page reads **Awaiting first push**. When it lands, that word disappears,
+and the line reads **Last synced** with a time. A healthy connection carries no word,
+and no next time is predicted.
 
 Postern stamps **Last synced** on every push that arrives, even a push that stored no
 records.
@@ -329,9 +328,9 @@ stored still answers. A paused connection refuses a push exactly as a wrong secr
 ## Next
 
 <Columns cols={2}>
-  <Card title="Connect Google and Gmail" href="/connect/google">
-    your own Google Cloud app + one app password · about 20 minutes · weekly re-consent until you
-    publish to production
+  <Card title="Connect Google" href="/connect/google">
+    a Google account with 2-Step Verification · about 5 minutes · one app password for mail,
+    calendar and contacts
   </Card>
   <Card title="Connect an agent" href="/start/connect-an-agent">
     a key you created, granted health · a few minutes, plus a restart of the agent · one config

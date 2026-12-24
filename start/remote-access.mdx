@@ -261,7 +261,7 @@ First create the key. In the Console, click **Agents & keys** in the left
 sidebar, then click **Mint a key**. Three fields:
 
 - **Name** — what you will call this agent.
-- **Grant which sectors** — six areas of your life: finance, mail, calendar, contacts, health, home. The form says `Nothing is granted until you pick it.`
+- **Grant which sectors** — six areas of your life: finance, mail, calendar, contacts, health, home. No sector starts ticked.
 - **Expires** — four chips: **Never**, **30 days**, **60 days** and **90 days**. Once you have set a public address, the form starts on **90 days**.
 
 [Mint your first key](/start/first-key) walks the whole form.
@@ -274,8 +274,8 @@ sidebar, then click **Mint a key**. Three fields:
   its longest. **Never** dead-ends you at the last step of this page.
 </Warning>
 
-Press **Mint the key**. A screen headed **Agent key — shown once** appears, with
-a **Copy** button. Copy the key into your password manager now. Postern cannot
+Press **Mint the key**. A screen headed `<name> is ready` appears. Under **Agent
+key — shown once**, press **Copy**. Copy the key into your password manager now. Postern cannot
 show you this key again. It keeps a scrambled copy it can check against, never
 the key itself. Lose it and you create another.
 
@@ -285,8 +285,8 @@ the key itself. Lose it and you create another.
 </Warning>
 
 The address you hand the agent is your published address plus `/mcp`. The
-Console prints the exact value under **Agents & keys** → **Set up the bridge →**,
-with its own **Copy** button.
+Console prints the exact value under **Agents & keys** → **Show recipes** → **Set up
+the bridge →**, with its own **Copy** button.
 
 {/* UNWITNESSED: claude.ai's own screen. Nobody has captured its connector dialog.
  The route "Settings → Connectors → Add custom connector" traces only to Postern's own Console copy
@@ -335,8 +335,8 @@ the bar headed **Stop publishing this gate?**. A message reads
 
 <Note>
   If `.env` on the machine Postern runs on holds an `MCP_PUBLIC_URL` line, the
-  Console refuses, and says so: `The box publishes this gateway: MCP_PUBLIC_URL
-  is set in its environment, and the box wins over anything saved here.` Delete
+  Console greys out **Stop publishing…** and says why: `The box’s MCP_PUBLIC_URL
+  sets this address; unset it and restart to change it here.` Delete
   that line from `.env` first. `.env` is the settings file beside
   `docker-compose.yml`.
 </Note>

@@ -179,7 +179,7 @@ is opt-in because `raw` costs a fetch and a decompress per row.
 
 **Two banks, one row.** When the same account arrives through both SimpleFIN and Plaid,
 Postern serves one merged row and hides the copies. In the Console that bank's row
-carries *also arrives via SimpleFIN — served as one*. Both provider rows stay intact
+carries *merged with SimpleFIN*. Both provider rows stay intact
 underneath. `includeShadowed: true` reveals them, with read-only linkage columns
 appended so a winner and its members can be tied together. Aggregates follow the same
 rule, so that total double-counts a merged pair by design. On any sector but the three

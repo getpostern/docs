@@ -113,18 +113,17 @@ What returns is an access token for that one bank, which Postern encrypts and
 stores. Postern never held the bank password.
 
 One Link session carries one bank. A multi-bank session needs a Plaid user token,
-and Plaid issues one only to apps enrolled in products Postern does not use. The
-Console's panel still says *bank(s)* because that is Plaid's own wording, not a
-promise Postern can keep. For each further bank, open a new session from the
+and Plaid issues one only to apps enrolled in products Postern does not use. For
+each further bank, open a new session from the
 **Plaid** group header's **Add a bank** link.
 
 ## Confirm it works
 
 - The redirect address you registered with the provider is the string your own
   Console printed, character for character.
-- Console → **Sources** shows the connection, and the connection reads `ok`
-  rather than an error naming a stage.
-- For Google, one sign-in has produced two connections; for Microsoft, three.
+- Console → **Sources** shows the connection, with a time under **Last synced**
+  and no error naming a stage.
+- For Google sign-in, one sign-in has produced two connections; for Microsoft, three.
 - The **Client secret** field for Microsoft is disabled and reads
   `not required — public client (PKCE)`.
 

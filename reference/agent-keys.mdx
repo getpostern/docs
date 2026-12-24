@@ -62,20 +62,20 @@ one reconnection.
 
 <Warning>
   Postern refuses to move the deadline of a dead key, and the refusal is in
-  Postern itself, not only in the Console. The Console explains it where it
-  happens: `This key is revoked, so its deadline is fixed where it stopped —
-  moving it would let the old key back in. Rotate to mint a fresh key with a new
-  deadline.` A lapsed key gets the sibling sentence: `This key has already
-  lapsed, and moving the deadline would let the old key back in — so Postern
-  refuses it. Rotate to mint a fresh key with a new deadline.`
+  Postern itself, not only in the Console. The agent's page shows no **Expiry**
+  chips on a revoked or lapsed key. On a lapsed key the line under **Grants** reads
+  `Lapsed: nothing gets through with this key until you rotate it.`, and **Why?**
+  beside it reads `Moving a lapsed or revoked key’s deadline would let the old key
+  back in. So Postern refuses it.`
 </Warning>
 
 Sectors on a dead key are a different case, and the two surfaces differ. Postern
 accepts a sectors-only edit on a revoked or lapsed grant, because the sectors of
-a key that cannot resolve do nothing. The Console disables the toggles once a key
-is revoked and says `This key is revoked; its grants can no longer change.` On a
-lapsed key it lets you toggle and says `Tap to toggle — but this key has lapsed,
-so nothing reaches your gate with it until you rotate it.` Either way there is no
+a key that cannot resolve do nothing. Once a key is revoked, the Console shows
+its sectors as plain chips under **Grants**, or `no sectors`, and no toggles. On a
+lapsed key it keeps the toggles and says `Each sector covers read and act across
+all its providers. Lapsed: nothing gets through with this key until you rotate
+it.` Either way there is no
 next session for new sectors to apply in. Rotation is the only route back.
 
 ### A key used from a company's cloud must carry an expiry
@@ -109,16 +109,15 @@ live agent out from under an in-flight session.
 A rotation is the answer to a leaked key, which is why the credentials derived
 from it die with it.
 
-The confirmation panel states the cost before you press: `The key stops working
-immediately, and every token a hosted client (claude.ai, ChatGPT) holds through
-it dies with it. Its entries in the ledger are kept. A session already under way
-has resolved its grants and may finish; the next one is denied.` When it is done
-the Console says `<agent> revoked — every token derived from it died too.`, and a
-remove says `<agent> removed — its entries in the ledger are kept.`
+The confirmation panel, headed `Revoke <agent>?`, states the cost before you
+press: `The key and every token claude.ai or ChatGPT holds through it stop now. A
+session under way may finish; the next is denied. Its wake-ups stop, and its open
+streams end within 5 s. Its ledger entries stay.` When it is done the Console says
+`<agent> revoked.`, and a remove says `<agent> removed.`
 
 <Note>
   **That panel's last clause is out of date, and you will still see it on screen.**
-  `A session already under way has resolved its grants and may finish` was true
+  `A session under way may finish; the next is denied.` was true
   before Postern began to cut sessions on a revoke. Postern now ends that session
   too. The wording is a leftover; the sweep described below is what runs.
 </Note>
@@ -159,7 +158,9 @@ again before each look. The revoke makes the streams of this Postern process loo
 once, and a stream in another process ends at its next look. A saved request sends no
 wake-up after the revoke, and Postern tries to tell its callback address that it
 ended. A call already on its way still completes.
-[Stop the wake-ups](/reference/mcp-changes#stop-the-wake-ups).
+[Stop the wake-ups](/reference/mcp-changes#stop-the-wake-ups). In the Console you can
+see each request and stream, and stop them one at a time:
+[Wake-ups](/reference/wake-ups).
 
 A hosted agent never holds the agent key. It holds a token that Postern's OAuth
 bridge issues and refreshes, and Postern joins the grant row every time it
@@ -201,8 +202,8 @@ carries the rest, including why a **Remove** does not take the trail with it.
 
 - Console → **Agents & keys** lists the agent, and its line reads `never expires`
   or `expires in <n>d`.
-- On a revoked agent the buttons read **Re-mint** and **Remove**, and the toggles
-  under **Grants** will not move.
+- On a revoked agent the buttons read **Re-mint** and **Remove**, and **Grants**
+  shows the sectors as plain chips, not toggles.
 - After a revoke or a rotate, the agent's next call fails and its open session is
   gone. Restart the client and it reconnects only with the new key.
 
@@ -211,7 +212,7 @@ carries the rest, including why a **Remove** does not take the trail with it.
 | What you see | What to do |
 |---|---|
 | The agent worked yesterday and is refused today, with nothing changed | The key met its deadline. The agent sees `Unauthorized` (`401`) from the agent port, or `403` and `{"error":"access denied"}` from the REST read mirror. The agent port records the refusal with reason `expired`; the mirror records nothing. A dead key's deadline cannot be moved: click the agent, press **Rotate**, press **Rotate the key**, then paste the new key into the agent. |
-| The Console refuses to move a deadline | The key is revoked or lapsed. Rotate it. A dead key's deadline is fixed where it stopped. |
+| The agent's page shows no **Expiry** chips | The key is revoked or lapsed. Rotate it. A dead key's deadline is fixed where it stopped. |
 | A hosted agent is refused at sign-in, and the key works locally | The key never expires. Rotate it with **30 days** or **90 days**, then sign in again. [The bridge's rule](/reference/oauth-bridge#a-hosted-agent-key-must-carry-an-expiry). |
 | You revoked a key by mistake | Nothing un-revokes it. Press **Rotate** — on a revoked agent the button reads **Re-mint** — and hand every client the new key. |
 

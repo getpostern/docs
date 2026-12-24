@@ -213,8 +213,8 @@ empty volume, and the marker was in the old one. Write it again.
 
 - `docker compose ps` shows `app` as `healthy`, so the vault check passed at
   start-up.
-- A source you connected reads `ok` in the Console, which is a real decryption
-  rather than the narrow start-up check.
+- A source you connected shows a recent time under **Last synced** in the Console,
+  and no error word. That is a real decryption, not the narrow start-up check.
 - If you took your own copy of the key, the marker file sits beside it and the
   `VAULT KEY IS NOT BACKED UP` banner no longer prints at start.
 

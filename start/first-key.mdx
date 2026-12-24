@@ -46,8 +46,8 @@ the key does, never what you do to the key.
 
 Under **Grant which sectors**, tick each sector this agent may reach. The six toggles read
 **Finance**, **Mail**, **Calendar**, **Contacts**, **Health** and **Home**, in that order. No sector
-starts ticked, and the form says so:
-`Nothing is granted until you pick it. Tap a sector to toggle it.`
+starts ticked. Until you tick one, the line under the toggles reads
+`Only Home can act today; the other 5 sectors are read-only.`
 
 A sector is the smallest thing you can grant. Tick **Mail** and you grant every mail source you have
 connected, and every one you connect later. There is no read-only setting:
@@ -60,7 +60,7 @@ column of the register. The toggle you tick and the word you read back are the s
 
 <Note>
   You can press **Mint the key** with nothing ticked, and the form says what that costs you:
-  `No sectors granted yet — this key would be denied everything until you edit its grants.` Such a key
+  `No sectors yet: this key would be denied everything.` Such a key
   connects, and Postern then denies every read.
 </Note>
 
@@ -79,7 +79,7 @@ Under **Expires**, click one of four chips: **Never**, **30 days**, **60 days** 
 
 Which chip the form starts on follows your remote access. If you have not published a public address,
 it starts on **Never**. If you have, it starts on **90 days** and adds the line
-`This gate is published. A key you paste into a hosted client should expire.`
+`This gate is published: give a hosted client’s key an expiry.`
 
 Choose by where the key will live. A key that never leaves this computer may sit at **Never**.
 [Postern refuses a key at the instant it expires, and refuses to move a lapsed key's deadline](/reference/agent-keys#expiry).
@@ -107,7 +107,7 @@ Press **Mint the key**. The reveal screen opens. Do four things on it, in this o
    `Key copied — store it now; it isn't shown again`. Paste the key into your password manager now.
    Every other **Copy** button on this screen overwrites your clipboard.
 2. Read **Opens**. It lists the sectors you granted, followed by
-   `read and act, across every provider in each`. With none it reads
+   `read and act`. With none it reads
    `no sectors — this key is denied everything`.
 3. Read **MCP endpoint**. That is the address on this computer, and it is the only address this
    screen ever shows. It still reads that way after you publish a public address. claude.ai and
@@ -119,9 +119,9 @@ Press **Mint the key**. The reveal screen opens. Do four things on it, in this o
    that agent.
 
 <Note>
-  Where the address should be, the card can print
-  `This gateway isn’t serving MCP yet, so it has no address to pair with this key.` There is then no
-  **Connect config** block either. Your key is good. Postern serves no agent port.
+  Where the address should be, the card can print `This gate serves no MCP endpoint.` There is then
+  no **Connect config** block either. If it prints `The gate’s address could not be read. Reload to
+  try again.` instead, the Console could not ask Postern: reload the page. Your key is good. Postern serves no agent port.
   [Set `MCP_HTTP_PORT` and restart it](/start/connect-an-agent#connect-config).
 </Note>
 
