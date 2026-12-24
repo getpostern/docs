@@ -108,6 +108,7 @@
             "pages": [
               "reference/grants-and-sectors",
               "reference/agent-keys",
+              "reference/wake-ups",
               "reference/refusals"
             ]
           },
