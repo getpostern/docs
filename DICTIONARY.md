@@ -41,6 +41,20 @@ because that is what the Console prints.
 | permission for one agent to reach one sector | **a grant** | permission, access, entitlement |
 | the settings file beside `docker-compose.yml` | **`.env`** | the environment file, the config |
 | Postern's web interface | **the Console** | the UI, the admin UI, the dashboard, the Gatehouse |
+| one record that appeared, changed, was removed, came back, or got a new id | **a change** | an event, a diff, an update, a delta |
+| what `get_changes` reads | **the changes Postern keeps** | the record (that is the record of agent requests), the record of changes, the change log, the history |
+| how far an agent has read the changes, carried in the `cursor` field | **the position** | the cursor (in prose; `cursor` is the field name), the bookmark, the offset, the checkpoint |
+| one of the two things an agent can ask to be told about: `changes.matched`, `connections.health` | **an event** | an event type, a topic, a channel, a trigger |
+| Postern's message that tells an agent something it asked about happened | **a wake-up** | a notification, an alert, a push, a ping, a webhook |
+| an agent that asks for wake-ups again and again, with `events/poll` | **ask on a timer** | poll (in prose: `poll` is how Postern checks a source), long-poll |
+| a connection the agent holds open so Postern can send wake-ups on it, with `events/stream` | **an open stream** | a push channel, an SSE stream, a socket, a subscription |
+| the `https` address an agent gives Postern to call | **a callback address** | webhook URL, callback URL, endpoint, receiver, hook |
+| a callback address with its event and arguments, which Postern keeps and calls | **a saved request** | a subscription, a webhook, a registration |
+| Postern's signed `POST` to a callback address | **a signed call** ("call" alone also means an agent's tool call: write "signed call" wherever both could be meant) | a delivery, a webhook, a hit, a ping |
+| `intervalSeconds`: the fewest seconds between two wake-ups | **the interval** | rate limit, throttle, cadence, debounce, the poll interval |
+| `health_word`: one connection's health in one word | **the health word** | health status, health state, status (`status` and `health` are other fields) |
+| the dated versions of the MCP standard | **revision `2026-07-28`**, **an older revision** | MCP version, era, protocol version (in prose), the new protocol |
+| an exact `https://host:port` origin the owner allows on a private network | **a private callback origin** | allowlisted origin, trusted host, exception |
 
 ## 2 · Words banned outright
 
@@ -99,6 +113,12 @@ unchanged wherever it is needed. Do not improve it in one place only.
 | **rows the source deleted** | rows the source has deleted — never "tombstone" |
 | **Item / Link** | Item and Link are Plaid's words. An Item is one bank connection at Plaid. Link is Plaid's connect-your-bank window. |
 | **key custody** | Either you hold the master key or Postern does. Which one it is decides half of this page. |
+| **a wake-up** | A wake-up tells the agent that something it asked about happened. It never carries your data: the agent reads that itself, with its own key. |
+| **MCP Events** | MCP Events is the part of MCP that lets Postern tell an agent that something happened. It exists only in MCP revision `2026-07-28`. |
+| **the position** | A position marks how far the agent has read. Postern hands it out in the `cursor` field, and the agent passes it back unchanged. |
+| **the health word** | The health word sums up one connection: `delivering`, `quiet`, `stopped`, `needs_person`, `paused` or `removed`. |
+| **not real time** | Postern sees a change when it syncs a source, so nothing here is real time. |
+| **Postern tries to tell** | Postern tries to tell the agent. It does not promise that the agent heard. |
 
 ## 4 · How this is enforced
 
