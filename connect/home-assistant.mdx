@@ -83,10 +83,9 @@ If the address bar shows a name instead of numbers, open your router's settings 
 connected devices gives each one a numeric address.
 
 <Warning>
-  Postern runs inside its own sandbox, a Docker container. From in there a `.local` name resolves to
-  nothing. `localhost` and `127.0.0.1` name the sandbox itself, not your Home Assistant — even when
-  both run on one machine. The Console accepts a wrong address of the right shape without
-  complaint, creates the connection, and the connection never starts. Use the numbers.
+  A `.local` name does not resolve on every system. The Console accepts a wrong address of the
+  right shape without complaint, creates the connection, and the connection never starts. Use the
+  numbers.
 </Warning>
 
 Recommended. Reserve that address for the Home Assistant machine on your router's settings page.

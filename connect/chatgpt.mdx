@@ -81,7 +81,7 @@ https://gateway.example-tailnet.ts.net/mcp
   | What the page says | What to do |
   |---|---|
   | `Bridge is off — nothing is published` | Nothing was ever published. [Set up remote access](/start/remote-access). |
-  | `Bridge is off — saved, not published yet` | In the folder that holds `docker-compose.yml`, run `docker compose restart app`. |
+  | `Bridge is off — saved, not published yet` | On the machine Postern runs on, run `postern restart`. |
   | `Bridge is off — the exposure setting is unreadable` | Open Settings → **Remote access**, which says why. |
   | `Bridge status unknown` | The Console could not read the gate's address. Reload. |
   | `<address> works only on this machine. A hosted client can never reach it.`, `<address> is plain http. Hosted clients require https.` or `<address> uses port <port>. Hosted clients connect on 443 only; other ports fail silently.` | Your address is local, plain `http`, or off port 443. Fix it in Settings → **Remote access**. |

@@ -54,8 +54,8 @@ two names.
 <Note>
   The address is missing. Its place is empty, or it holds a sentence. Empty means Postern has not
   answered yet. A sentence is Postern's own error message. Open a terminal on the machine Postern
-  runs on. Go to the folder that holds `docker-compose.yml`. Run `docker compose ps` and wait until
-  `app` reads `healthy`. Then reload the Console screen.
+  runs on. Run `postern status --json` and wait until it reports `"healthy": true`. Then reload
+  the Console screen.
 </Note>
 
 </Step>

@@ -182,11 +182,10 @@ once your bank finalises it.
   everything that did arrive and does not delete that bank's holdings.
   [Postern logs the bank that failed and keeps its holdings](/reference/mcp-freshness#a-simplefin-read-can-partly-fail)
 
-  To read the log, open a terminal on the machine Postern runs on. Go to the folder that holds
-  `docker-compose.yml`. Run:
+  To read the log, open a terminal on the machine Postern runs on. Run:
 
   ```bash
-  docker compose logs -f app
+  tail -f ~/.postern/logs/postern.log
   ```
 
   Look for lines that start `simplefin:`. Press Ctrl-C to stop.

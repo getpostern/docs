@@ -419,8 +419,8 @@ harness rather than to setup:
 
 It ends at `Success`, over `Your account has been successfully linked to Postern`.
 
-`.env` is the other way in, and it dead-ends. Set `PLAID_CLIENT_ID`, `PLAID_SECRET` and
-`PLAID_ENV=sandbox` in `.env`, beside `docker-compose.yml`, then run `docker compose up -d` again.
+`settings.env` is the other way in, and it dead-ends. Set `PLAID_CLIENT_ID`, `PLAID_SECRET` and
+`PLAID_ENV=sandbox` in `settings.env` in the home folder, then run `postern restart`.
 Postern reads those 3 variables only until you save a Plaid app. The Console cannot drive them: the
 **Plaid** row under **Settings** → **Provider apps** still reads `not configured`, and the Plaid screen's only button saves a Production app, which
 overwrites them. Use the command above instead.
