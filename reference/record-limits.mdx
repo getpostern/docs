@@ -21,7 +21,7 @@ Three things stop an entry before it reaches the table.
 
 | What happened | What you see | What it costs |
 |---|---|---|
-| The queue is full | `[audit] queue overflow — dropped` in the container log, with a running total | The **incoming** entry is refused, never the oldest, so a flood cannot erase history already queued |
+| The queue is full | `[audit] queue overflow — dropped` in Postern's log, with a running total | The **incoming** entry is refused, never the oldest, so a flood cannot erase history already queued |
 | An insert failed | `[audit] flush failed, dropped batch:` and the reason on stderr | The batch was already off the queue, so it is dropped rather than retried. Postern does not crash |
 | A hard crash | Nothing | Whatever was buffered goes with it. A clean shutdown drains the rest, best-effort |
 

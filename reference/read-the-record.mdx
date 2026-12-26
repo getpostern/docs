@@ -71,11 +71,11 @@ curl -sD - "http://localhost:8787/api/audit?limit=5"
 paging values live. A working call prints `HTTP/1.1 200 OK`, the headers, then a
 JSON array of up to 5 rows, newest first. There is no envelope and no total.
 
-`8787` is the Console port on a stock install. `REST_PORT` in `.env` moves it and
-this endpoint follows. `.env` sits beside `docker-compose.yml`; edit it there, not
-in the Console, then run `docker compose up -d`.
+`8787` is the Console port on a stock install. `REST_PORT` in `settings.env`
+moves it and this endpoint follows. `settings.env` is in the home folder; edit it
+there, not in the Console, then run `postern restart`.
 
-From any other computer this call fails, and that is correct. Compose opens the
+From any other computer this call fails, and that is correct. Postern opens the
 port to this computer only. Postern also refuses any request whose `Host` header
 is not `localhost`, `127.0.0.1` or `::1`, with `403` and
 `{"error":"forbidden host"}`.
@@ -164,7 +164,7 @@ route scopes every query to them.
 
 | What you see | What to do |
 |---|---|
-| The record is empty, or a row is missing or a second late | `created_at` is the insert time and Postern flushes every 1000 ms — wait 2 seconds and reload. If it never arrives, check the container log for `[audit] queue overflow — dropped` or `[audit] flush failed, dropped batch:`. Both mean rows were dropped and never retried. Reduce the call rate; there is nothing to recover. [How durable the record is](/reference/record-limits#how-durable-the-record-is). |
+| The record is empty, or a row is missing or a second late | `created_at` is the insert time and Postern flushes every 1000 ms — wait 2 seconds and reload. If it never arrives, check Postern's log, in the `logs` folder of the home folder, for `[audit] queue overflow — dropped` or `[audit] flush failed, dropped batch:`. Both mean rows were dropped and never retried. Reduce the call rate; there is nothing to recover. [How durable the record is](/reference/record-limits#how-durable-the-record-is). |
 | A sector filter hides calls you know happened | Set **Filter by sector** back to **All sectors**. It never matches a call that happened in no sector, which is exactly what `describe_context` and refused handshakes are. |
 | You read your own data in the Console and no row appeared | Correct, not a failure. Postern does not record reads you make yourself, nor any of the six Console acts that leave no row. [What does not get a row](/reference/audit-log#what-does-not-get-a-row). |
 | `invalid 'before' cursor: …` or `{"error":"forbidden host"}` | For the cursor, paste the previous response's `x-postern-audit-next` header exactly, with nothing rebuilt or trimmed. For the 403, run `curl` on the machine Postern runs on — the port is opened to that computer only. |

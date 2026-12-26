@@ -103,10 +103,10 @@ restart it.`, no agent port is running.
 
 The port is a setting, not a constant, and `8788` is the default. To move it:
 
-1. On the machine Postern runs on, open `.env` — the settings file beside
-   `docker-compose.yml`.
+1. On the machine Postern runs on, open `settings.env` in the home folder,
+   `~/.postern/settings.env`.
 2. Set `MCP_HTTP_PORT` to the port you want. Save the file.
-3. In that same folder, run `docker compose up -d`.
+3. Run `postern restart`.
 
 Postern serves the new port after that restart.
 
@@ -116,9 +116,7 @@ Some agents can only start a program and talk to it directly. That is stdio, and
 Postern does not offer it.
 
 stdio works only when your agent starts Postern itself, as its own child process. The
-Postern that serves your Console already runs and already owns its stdin. Under the
-Docker setup there is no stdin to reach at all. A second Postern beside it would use
-its own encryption key, and it could open none of the accounts you have connected.
+Postern that serves your Console already runs and already owns its stdin.
 
 Postern does hold one stdio session of its own, on its own stdin. That session resolves
 as the local operator, with every sector granted and no key involved. That is exactly
@@ -288,8 +286,8 @@ with `POST /api/changes`.
 Postern resolves the identity on **every** request here rather than once per session,
 so the mirror has no session to sweep and no session-cached grant.
 
-The mirror is on the Console port, not the agent port, and `docker-compose.yml` opens
-that port to this computer only. A public address opens the agent port to the
+The mirror is on the Console port, not the agent port, and Postern opens that port
+to this computer only. A public address opens the agent port to the
 internet. It never opens this one.
 
 ## If something went wrong
