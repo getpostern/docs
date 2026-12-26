@@ -39,7 +39,12 @@ because that is what the Console prints.
 | an AI program running on a company's servers | **a hosted agent** | hosted client, cloud client, a vendor cloud |
 | one area of life Postern covers | **a sector** | a domain, an area, a scope |
 | permission for one agent to reach one sector | **a grant** | permission, access, entitlement |
-| the settings file beside `docker-compose.yml` | **`.env`** | the environment file, the config |
+| the one folder that holds everything Postern keeps, `~/.postern` unless you name another | **the home folder** | the data folder, the data directory, the install folder, the Postern directory |
+| the file in the home folder that holds every setting | **`settings.env`** | the config, the environment file, the env file, `.env` (that is the Docker install's file) |
+| Postern installed with `npm install -g postern`, or run with `npx postern` | **the npm install** | the package, the local install, the native install |
+| Postern as it ran up to image 0.1.4: two containers from `docker-compose.yml` | **the Docker install** | the container install, the old image, the compose install, the stack, the old install |
+| the one file that `postern backup` writes | **the backup file** | the tarball, the dump, the snapshot, the archive (in prose) |
+| the settings file of the Docker install, beside `docker-compose.yml` | **`.env`** | the environment file, the config |
 | Postern's web interface | **the Console** | the UI, the admin UI, the dashboard, the Gatehouse |
 | one record that appeared, changed, was removed, came back, or got a new id | **a change** | an event, a diff, an update, a delta |
 | what `get_changes` reads | **the changes Postern keeps** | the record (that is the record of agent requests), the record of changes, the change log, the history |
@@ -57,7 +62,7 @@ because that is what the Console prints.
 | an exact `https://host:port` origin the owner allows on a private network | **a private callback origin** | allowlisted origin, trusted host, exception |
 | to have Plaid remove a bank's Item, so it stops and is no longer billed | **unlink** (the Console's verb) | cancel the Item, remove the Item, stop the Item, revoke the link (keep `revoke the link` where the Console prints it) |
 | to state in the Console that you hold a copy of the vault key | **acknowledge** (the Console's and the boot banner's verb) | confirm the backup, mark as backed up, dismiss the banner |
-| the 32 bytes that unlock the vault | **the vault key**: the Settings row is **Vault key**, its confirm asks `Acknowledge that you hold a copy of the vault key?`, and the boot banner prints `VAULT KEY IS NOT BACKED UP` | the encryption key, the secret key. **the master key** appears only where Postern itself prints it: two Settings strings (`The master key plus a pg_dump tarball, run on the box.` and `In Docker, the master key lives in the pci_master_key volume. …`), and the names `PCI_MASTER_KEY`, `PCI_MASTER_KEY_ID`, `PCI_MASTER_KEY_PATH`, `master.key` and `MasterKeyError`. Quote those as they are. Prose that already says "master key" changes when its page is next rewritten, not by a mass rename |
+| the 32 bytes that unlock the vault | **the vault key**: the Settings row is **Vault key**, its confirm asks `Acknowledge that you hold a copy of the vault key?`, and the boot banner prints `VAULT KEY IS NOT BACKED UP` | the encryption key, the secret key. **the master key** appears only where Postern itself prints it: one Settings string, shown on the Docker install only (`In Docker, the master key lives in the pci_master_key volume. …`), and the names `PCI_MASTER_KEY`, `PCI_MASTER_KEY_ID`, `PCI_MASTER_KEY_PATH`, `master.key` and `MasterKeyError`. Quote those as they are. Prose that already says "master key" changes when its page is next rewritten, not by a mass rename |
 | the control under **Lifecycle** that deletes one connection and its cached rows | **Disconnect** | revoke |
 | the control under **Lifecycle** that ends a credential and keeps its rows | **Revoke** (the button reads `Revoke all <n>`; on Home Assistant, `Remove token`) | disconnect (its own description says `Disconnects <sectors> …`: quote that as it is) |
 
@@ -65,7 +70,7 @@ because that is what the Console prints.
 
 | banned | why | use |
 |---|---|---|
-| publish / published (of a port) | reads as *made public* — the opposite of what Compose does | opened to this computer |
+| publish / published (of a port) | reads as *made public*, the opposite of what it means for a port | opened to this computer |
 | the box | jargon, and ambiguous with the machine you sit at | the machine Postern runs on |
 | headless | most readers do not know it | a computer with no screen |
 | quiesce | nobody says this | stop |
@@ -100,7 +105,11 @@ unchanged wherever it is needed. Do not improve it in one place only.
 | **tailnet** | Your tailnet is the private network Tailscale builds between the devices signed into your account. Nothing else can reach it. |
 | **the key is shown once** | Postern cannot show you this key again. It keeps a scrambled copy it can check against, never the key itself. |
 | **default-deny** | A new key can reach nothing until you tick a sector. |
-| **the two volumes** | Docker keeps two storage areas outside the containers: your data, and the key that unlocks every account you connect. `docker compose down -v` deletes both, permanently. |
+| **the home folder** | Everything Postern keeps is in one folder, `~/.postern`: the database, the vault key and your settings. Only your user can read it. |
+| **`settings.env`** | `settings.env` in the home folder holds every setting, one `KEY=VALUE` per line. Postern reads no setting from your shell. After an edit, run `postern restart`. |
+| **the backup file is a secret** | The backup file holds the vault key. Whoever has it can open every credential in it. Keep a copy off this machine, somewhere private. |
+| **other users of this machine** | Only your user can read the home folder and reach the database. The Console port is different: every user account on this machine can reach it, and it has no sign-in of its own. Do not run Postern on a machine whose other users you do not trust. |
+| **the two volumes** (the Docker install only) | Docker keeps two storage areas outside the containers: your data, and the key that unlocks every account you connect. `docker compose down -v` deletes both, permanently. |
 | **single-use setup token** | You can use a setup token one time. Postern uses it up when you press **Connect**. |
 | **200 / 401 / 404** | 200 means it answered. 401 means it answered and wants a key. 404 means nothing is there. |
 | **a curl command** | This prints only the three-digit answer code. Paste it into a terminal on your computer. |
@@ -110,7 +119,7 @@ unchanged wherever it is needed. Do not improve it in one place only.
 | **app-specific password** | This is a separate password, made just for Postern. Your real Apple password is never asked for and never stored — and pasting it here fails. |
 | **push vs poll** | Your phone sends data to Postern when it decides to. Postern cannot ask for it, so there is no **Sync now** button. |
 | **envelope** | Postern stores who sent it, the subject, the dates and the preview line. It never stores the message text. |
-| **`.env`** | `.env` is the settings file beside `docker-compose.yml`. Create it if it is not there. The leading dot makes it invisible in Finder and File Explorer. |
+| **`.env`** | `.env` is the settings file of the Docker install, beside `docker-compose.yml`. The npm install does not read it. The leading dot makes it invisible in Finder and File Explorer. |
 | **a hosted agent** | An AI app that runs on a company's servers, like claude.ai or ChatGPT. It can never reach your home network on its own. |
 | **Certificate Transparency** | A public list of every secure-website certificate ever issued. Anyone can read it, and entries cannot be removed. |
 | **fail-closed boot** | If Postern cannot open the vault at start-up, it refuses to start rather than starting broken. |
