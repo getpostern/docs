@@ -21,8 +21,8 @@ Each subject below has its own page.
 
 | Page | What it answers |
 |---|---|
-| [Which computers can reach Postern](/reference/ports) | The two ports, the `127.0.0.1:` prefix, what protects each route group, the push-ingest route, reaching Postern from another network, and what Postern connects out to. |
-| [The vault and the master key](/reference/vault) | What Postern encrypts, where the master key comes from, how to rotate it, and what `docker compose down -v` destroys. |
+| [Which computers can reach Postern](/reference/ports) | The two ports, the address that protects them, what protects each route group, the push-ingest route, reaching Postern from another network, and what Postern connects out to. |
+| [The vault and the master key](/reference/vault) | What Postern encrypts, where the vault key lives, why it has no rotation command yet, and what destroys it. |
 | [Provider sign-ins](/reference/provider-sign-ins) | The pinned redirect address, what each provider needs and why, and the three credentials that behave like passwords. |
 | [Agent keys](/reference/agent-keys) | What a key is, the deadline it can carry, and the four operator verbs that end one. |
 | [Why an agent was refused](/reference/refusals) | Which refusal you are looking at, on which surface, and what it means. |
@@ -40,15 +40,19 @@ rule on every page above follows from that.
 | **Trusted** | You, and the machine Postern runs on. |
 | **Not trusted** | The network that machine sits on. The other devices in the house. The pages your browser has open. Every agent that holds a key. |
 
-Anyone with a login on that machine already holds the database, the vault key
+Anyone with your login on that machine already holds the database, the vault key
 file and your browser. Postern defends nothing against them.
+
+Only your user can read the home folder and reach the database. The Console port
+is different: every user account on this machine can reach it, and it has no
+sign-in of its own. Do not run Postern on a machine whose other users you do not
+trust.
 
 Postern opens two ports, and it opens both to this computer only. Only this
 computer can reach these addresses. Nothing on your Wi-Fi, and nothing on the
 internet, can. The database gets no port at all.
 [Which computers can reach Postern](/reference/ports) carries both ports, what
-protects each route group, and the one line in `docker-compose.yml` the whole
-claim rests on.
+protects each route group, and the address the whole claim rests on.
 
 Postern also connects out to addresses that agents name, to tell them that something
 changed. An agent is not trusted, so Postern decides where such a call may go. The
