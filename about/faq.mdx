@@ -28,7 +28,7 @@ inside a closed product.
 ### Where does my data live?
 
 On hardware you own: a local database, beside an encrypted vault that holds your source
-passwords.
+passwords. Both are in one folder, `~/.postern`, which only your user can read.
 
 Mail is the exception. Postern stores who sent it, the subject, the dates and the
 preview line. It never stores the message text. It fetches a message from the source
@@ -36,6 +36,13 @@ when an agent asks for it.
 
 You can [export everything as JSON, or erase everything](/operate/backup-and-export),
 at any time.
+
+### I run the Docker install. Can I keep my data? {#docker-install}
+
+Yes. The Docker image gets no more releases, and 0.1.4 is the last one. Your Docker
+install keeps running as it is. [Move from the Docker install](/operate/move-from-docker)
+moves it to the npm install, with your data, your credentials, your agent keys and
+their grants.
 
 ### Does Postern give agents my source passwords?
 
@@ -120,5 +127,5 @@ membership.
 ## Next
 
 <Card title="Install Postern" href="/start/install">
-  Docker and a terminal · about 10 minutes · no cloud account
+  Node 22 and a terminal · about 10 minutes · no cloud account
 </Card>

@@ -21,35 +21,32 @@ Free and open source (Apache-2.0).
 
 ## The short version
 
-Three commands, then one address. You need Docker, Git and a terminal. macOS and Linux
-are the tested paths. Nobody has run Postern on Windows —
-[Install Postern](/start/install) carries the untested Windows lines.
-
-Keep `.env`. Postgres records that password on the first start, and it never accepts a
-different one against the same data.
+One command, then one address. You need Node 22 or later and a terminal, on macOS or
+Linux. Windows is not supported yet.
 
 ```bash
-git clone https://github.com/getpostern/postern.git && cd postern
-printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env
-docker compose up -d
+npx postern
 ```
 
-The first run downloads the image, so it takes minutes. Then open
-[http://localhost:8787](http://localhost:8787) — that is the Console.
+It fetches Postern with a database of its own, and starts it. Then open
+[http://localhost:8787](http://localhost:8787). That is the Console.
+
+To keep Postern, install it: `npm install -g postern`, then `postern start`. Everything
+it keeps is in one folder, `~/.postern`, which only your user can read.
 
 Postern, its database and the Console start together, and Postern opens its ports to
 this computer only.
 [Only this computer can reach these addresses. Nothing on your Wi-Fi, and nothing on the internet, can.](/reference/security-model#the-trust-boundary)
 
-[Install Postern](/start/install) covers the rest: the password you can never change,
-what `docker compose down -v` destroys, and the Console from another computer. It also
-does the same install without Git.
+[Install Postern](/start/install) covers the rest: what the download costs, where your
+data lives, your settings, start at login, and the Console from another computer.
+Running the Docker install? [Move from the Docker install](/operate/move-from-docker).
 
 ## Start here
 
 <Columns cols={2}>
   <Card title="Install Postern" href="/start/install">
-    Docker and a terminal · about 10 minutes · no cloud account
+    Node 22 and a terminal · about 10 minutes · no cloud account
   </Card>
   <Card title="Set up remote access" href="/start/remote-access">
     Tailscale, and Funnel only if a hosted agent needs a public address · about 20
@@ -82,7 +79,7 @@ and it needs a public address first.
 
 - [Security model](/reference/security-model) — the premise the rest of this list follows from, and what has not been reviewed
 - [Which computers can reach Postern](/reference/ports) — the two ports, and why the Console has no password
-- [The vault and the master key](/reference/vault) — what Postern encrypts, what it does not, and the one command that destroys the key
+- [The vault and the master key](/reference/vault) — what Postern encrypts, what it does not, and what destroys the key
 - [Provider sign-ins](/reference/provider-sign-ins) — the redirect address, what each provider needs, and the credentials that behave like passwords
 - [Grants and sectors](/reference/grants-and-sectors) — six sectors, nothing granted until you tick it, read and act together
 - [MCP tools](/reference/mcp-primitives) — the address an agent connects to, and what every call returns
@@ -99,6 +96,6 @@ and it needs a public address first.
 ## Where things are
 
 - Source code — [github.com/getpostern/postern](https://github.com/getpostern/postern)
-- Image — `ghcr.io/getpostern/postern`, for Intel, AMD and ARM machines
+- npm package — `postern`, for macOS and Linux on x64 and arm64
 - [Back up, export and erase](/operate/backup-and-export)
 - [Frequently asked questions](/about/faq)
