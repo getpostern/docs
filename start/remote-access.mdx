@@ -10,7 +10,7 @@ description: "Open two ports to your own devices, and one port to the internet o
   - **Postern installed**, and the Console open in your browser. Step 1 opens it if Postern runs on another computer.
   - **About 20 minutes, once.** Postern takes ports 8443 and 10000 on your tailnet. Port 443 goes to the internet only if you do step 4.
   - **Your password manager open.** In step 6, Postern shows you an agent key one time only.
-  - **A Mac or a Linux computer.** Postern runs under Docker, so Windows should work. Nobody has run this page there. In PowerShell, `curl` means something else, so type `curl.exe` in the checks below.
+  - **Postern on a Mac or a Linux computer.** Postern does not run on Windows yet. If you run the checks below from a Windows computer, type `curl.exe` in PowerShell, where `curl` means something else.
 </Info>
 
 Your tailnet is the private network Tailscale builds between the devices signed
@@ -216,18 +216,26 @@ reads `Saved — restart the gateway to start publishing.`
   <img src="/images/remote-console-card.png" alt="Settings → Remote access: the Public row reads off, with a Set the address button." />
 </Frame>
 
-Restart Postern from the folder that holds `docker-compose.yml` — the `postern`
-folder you made in [Install Postern](/start/install):
+Restart Postern, on the machine it runs on:
 
 ```bash
-cd postern
-docker compose restart app
+postern restart
 ```
 
 The restart is not optional: Postern reads the address once, at start-up. The
 **Public** row then reads **published**, and the **OAuth bridge** row reads
 **On — published at** your address. That bridge is on exactly when Postern has
 an address, and off otherwise. There is no separate switch.
+
+<Note>
+  On a computer with no screen, you can set the address in `settings.env` in the
+  home folder instead of in the Console. Add one line, with your own machine name
+  and no port, then run `postern restart`:
+
+  ```
+  MCP_PUBLIC_URL=https://gateway.example-tailnet.ts.net
+  ```
+</Note>
 
 </Step>
 
@@ -334,18 +342,16 @@ the bar headed **Stop publishing this gate?**. A message reads
 `Stopped — it stays reachable until the gateway restarts.`
 
 <Note>
-  If `.env` on the machine Postern runs on holds an `MCP_PUBLIC_URL` line, the
+  If `settings.env` in the home folder holds an `MCP_PUBLIC_URL` line, the
   Console greys out **Stop publishing…** and says why: `The box’s MCP_PUBLIC_URL
   sets this address; unset it and restart to change it here.` Delete
-  that line from `.env` first. `.env` is the settings file beside
-  `docker-compose.yml`.
+  that line from `settings.env` first.
 </Note>
 
 Then restart:
 
 ```bash
-cd postern
-docker compose restart app
+postern restart
 ```
 
 Confirm no funnel remains. The output must contain no `AllowFunnel` anywhere:
@@ -376,7 +382,7 @@ devices still reach Postern.
 | `curl` prints a web page instead of three digits, on Windows | In PowerShell, `curl` means something else. Type `curl.exe` instead. |
 | `/api/agents` answers 200 from your tailnet | Port 8787 is open whole. Run both commands in [step 3](#your-devices) again, exactly as written. |
 | The **Public** row still reads **off** after you typed the address | Postern saves the address only when you press **Publish this gate** on the confirmation bar ([step 4](#publish)). |
-| The **Public** row reads **restart to apply** | Postern reads the address only at start-up. Run `docker compose restart app` from the folder that holds `docker-compose.yml`. |
+| The **Public** row reads **restart to apply** | Postern reads the address only at start-up. Run `postern restart` on the machine Postern runs on. |
 | A hosted agent says it could not reach you, and your logs show nothing | The funnel is on a port other than 443, so the request never reaches you. Run `tailscale funnel status`; the 443 line must read `(Funnel on)`. |
 
 ## What you have now
