@@ -1,6 +1,6 @@
 ---
 title: "The vault and the master key"
-description: "What Postern encrypts and what it does not, where the master key comes from, how to rotate it, and the one command that destroys it for good."
+description: "What Postern encrypts and what it does not, where the vault key lives, why it has no rotation command yet, and what destroys it for good."
 ---
 
 <Info>
@@ -13,7 +13,7 @@ description: "What Postern encrypts and what it does not, where the master key c
     half of this page.
   - **The key file is the whole secret.** There is no passphrase and no escrow.
     Anything that can read that file can open the vault.
-  - **`docker compose down -v` destroys it.** Every credential encrypted under
+  - **Deleting the home folder destroys it.** Every credential encrypted under
     that key becomes permanently unopenable, and no recovery path exists.
 </Info>
 
@@ -50,21 +50,22 @@ it can open the vault.
 
 | Order | Where the key comes from | Label |
 |---|---|---|
-| 1 | `PCI_MASTER_KEY` in `.env` — a key you manage yourself | `env`, or whatever you set in `PCI_MASTER_KEY_ID` |
-| 2 | the key file at `PCI_MASTER_KEY_PATH`, default `.pci/master.key` | `file` |
-| 3 | first start, when Postern generates one and writes it to that path, mode 0600 under a 0700 directory | `auto` |
+| 1 | `PCI_MASTER_KEY` in `settings.env`, a key you manage yourself | `env`, or whatever you set in `PCI_MASTER_KEY_ID` |
+| 2 | the key file `vault/master.key` in the home folder | `file` |
+| 3 | first start, when Postern generates one and writes it to that file, readable by your user alone | `auto` |
 
-Postern generates the key at its first start, before it answers on any port.
-Under Docker the `pci_master_key` volume mounts at `/app/.pci`, so a generated
-key file is `/app/.pci/master.key`, inside that volume, never in your checkout.
+Postern generates the key at its first start, before it answers on any port. The
+key file is `~/.postern/vault/master.key` unless you chose another home folder.
+Postern finds it inside the home folder, never in the folder you run the command
+from. Do not move or edit it. `settings.env` refuses `PCI_MASTER_KEY_PATH`.
 
 <Note>
   Postern looks an encrypted record up by the **label** of the key that encrypted
   it, not by the key. So when Postern refuses to start over the vault, read
-  `PCI_MASTER_KEY_ID` in `.env` before you reach for a backup. The key can be
-  perfectly intact with only its label changed: set, unset, or edited. The refusal
-  message names the label it wanted. Set `PCI_MASTER_KEY_ID` back to that label,
-  then run `docker compose up -d app`. Nothing needs to be restored.
+  `PCI_MASTER_KEY_ID` in `settings.env` before you reach for a backup. The key can
+  be perfectly intact with only its label changed: set, unset, or edited. The
+  refusal message names the label it wanted. Set `PCI_MASTER_KEY_ID` back to that
+  label, then run `postern start`. Nothing needs to be restored.
 </Note>
 
 ### What Disconnect and Revoke remove
@@ -93,41 +94,50 @@ A connection that Revoke removed keeps its page. To delete its rows too, press
 Neither act touches the provider apps you saved under **Settings** →
 **Provider apps**. **Clear** on that row removes one.
 
-### Rotating the master key
+### Rotating the vault key
 
-Rotation is offline. Postern re-encrypts every record under the new key, in place
-under the same pointers, so nothing that points at a secret has to change. An
-interrupted run resumes, because Postern derives the new key's label from the key
-bytes and the same command skips the records it already re-encrypted.
+Rotating the vault key is not yet a command on the npm install. A `postern`
+command for it is planned. Until it exists, do not try to rotate the key by hand.
+The procedure in the repository's
+[key-rotation runbook](https://github.com/getpostern/postern/blob/main/docs/runbooks/key-rotation.md)
+is written for the Docker install, and no way to run it against the npm install's
+own database has been tested.
 
-<Warning>
-  Never rotate between the moment you copy the key and the moment you copy the
-  database. After a rotation an older database copy needs the older key. Keep the
-  pre-rotation backup until every connection reads `ok` again.
-</Warning>
+### If the vault key may be exposed
 
-```bash
-# 1. Take a full backup first — see /operate/backup-and-export.
-# 2. Stop Postern. Leave Postgres up; the tool needs it.
-docker compose stop app && docker compose up -d db
+The key alone opens nothing. It opens the stored credentials only together with
+the database. So the question is whether someone may have both: a copy of the
+home folder, of a backup file, or of the machine's disk.
 
-# 3. Re-encrypt. --new must be inside /app/.pci. Write down the label it prints.
-docker compose run --rm --entrypoint node app \
-  dist/secrets/rotate.js --new /app/.pci/master.key.new
+**If they may have both,** a new vault key would not help. Their copy stays
+encrypted under the old key, and they hold that key. What protects you is ending
+each credential at its source, then connecting the source again in the Console,
+which encrypts the new credential. Start with the sources that matter most to
+you, such as your banks and your mail:
 
-# 4. Read the new key out and base64 it.
-KEYVOL=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/.pci"}}{{.Name}}{{end}}{{end}}' "$(docker compose ps -aq app)")
-docker run --rm -v "$KEYVOL":/k alpine cat /k/master.key.new | base64 | tr -d '\n'
+- **iCloud and Google by app password:** delete the app-specific password or the
+  app password at Apple or Google, make a new one, and reconnect.
+- **Google, Microsoft and WHOOP sign-in:** remove the app's access where the
+  account lists the apps it allows. Make a new client secret for your own app
+  where it has one, save it in the Console, and reconnect.
+- **SimpleFIN:** delete the app connection at SimpleFIN Bridge, make a new setup
+  token, and reconnect.
+- **Plaid:** disconnect the bank in the Console, which asks Plaid to unlink it.
+  Make a new secret for your Plaid app in Plaid's dashboard, save it in the
+  Console, and link the bank again.
+- **Home Assistant:** delete the long-lived token in Home Assistant, make a new
+  one, and reconnect.
+- **Wake-ups:** the requests that agents saved keep their signing secrets in the
+  vault too. Remove them in the Console, under **Agents & keys** → **Wake-ups**.
+  An agent can ask again.
 
-# 5. Put PCI_MASTER_KEY and PCI_MASTER_KEY_ID in .env — both, together — then:
-docker compose up -d app
-curl -fsS http://localhost:8787/healthz    # {"status":"ok"}
-```
+**If only the key file may be exposed,** and nothing else, no stored credential is
+open to anyone. Keep the home folder and every backup private. The command, when
+it comes, retires the old key.
 
-`PCI_MASTER_KEY_ID` defaults to the literal `env`, so a key supplied without its
-label matches none of the re-encrypted records and Postern refuses to boot.
-[docs/runbooks/key-rotation.md](https://github.com/getpostern/postern/blob/main/docs/runbooks/key-rotation.md)
-in the repository is the full procedure. It covers the source-checkout form too.
+Agent keys are stored only as hashes, so neither the vault key nor the database
+gives them away. Rotate one if it was itself exposed:
+[revoking, rotating and removing](/reference/agent-keys#revoking-rotating-and-removing).
 
 ## What the vault does not cover
 
@@ -140,9 +150,8 @@ them is database access control and whatever disk encryption the machine
 provides.
 
 Postern ships nothing that encrypts your data at rest, and this page carries no
-procedure for it. Full-disk encryption on the machine Postern runs on is the
-usual answer: FileVault on macOS, LUKS on Linux, BitLocker on Windows. Each
-vendor documents its own.
+procedure for it. Encrypt the disk that holds the home folder: FileVault on
+macOS, LUKS on Linux. Each vendor documents its own.
 
 One narrower fact cuts the other way. The mail table has no column for a message
 body or an attachment. Postern stores who sent it, the subject, the dates and the
@@ -152,11 +161,10 @@ provider when an agent asks for that one message.
 ## Losing the vault key
 
 <Warning>
-  `docker compose down -v` deletes the named volumes, and `pci_master_key` is one
-  of them. Every credential encrypted under that key becomes permanently
-  unopenable. The ciphertext is all that survives, and no recovery path exists —
-  not in this project, not anywhere. `docker compose down` without the `-v`
-  removes the containers and leaves the volumes alone.
+  Deleting the home folder, or `vault/master.key` in it, destroys the vault key.
+  Every credential encrypted under that key becomes permanently unopenable. The
+  ciphertext is all that survives, and no recovery path exists, in this project
+  or anywhere. `npm uninstall -g postern` deletes no data: the home folder stays.
 </Warning>
 
 If Postern cannot open the vault at start-up, it refuses to start rather than
@@ -178,8 +186,9 @@ Postern starts anyway. Postern never looks at your backup, and it never hashes
 or fingerprints the key.
 
 Take your copy of the key first.
-[Back up, export and erase](/operate/backup-and-export) is the procedure. Then
-stop the banner one of these three ways.
+[Back up, export and erase](/operate/backup-and-export) is the procedure:
+`postern backup` makes one file with the key and all the data. Then stop the
+banner one of these three ways.
 
 **Acknowledge it in the Console.** Open **Settings**. Find the **Vault key** row
 under **Your data**. Until you acknowledge, it reads
@@ -187,18 +196,21 @@ under **Your data**. Until you acknowledge, it reads
 Under that, it shows:
 
 - the key file's path, under **Key file**;
-- `In Docker, the master key lives in the pci_master_key volume. docker compose down -v destroys it, and every stored credential with it.`;
-- `Copy it off this machine. In Docker, from the running container:`, then the
-  copy command and `The last command must print 32. Anything else is not the key.`
+- `The key is this file, in your Postern home folder. Deleting the folder or the file destroys it, and every stored credential with it.`;
+- `Copy it off this machine. In a terminal:`, then a copy command and
+  `The last command must print 32. Anything else is not the key.`;
+- `Or run postern backup: one file with the key and all the data. Keep a copy of that file off this machine.`
 
-On a stock Docker install the copy command reads:
+The copy command names your key file's full path, the one under **Key file**. It
+has this shape:
 
 ```bash
-docker compose exec -T app cat '/app/.pci/master.key' > master.key && chmod 600 master.key && wc -c < master.key
+cp '<the key file>' master.key && chmod 600 master.key && wc -c < master.key
 ```
 
-Run it in the folder that holds `docker-compose.yml`. It writes `master.key`
-into that folder. Move that file off the machine Postern runs on.
+It writes `master.key`, readable by you alone, into the folder where you run it.
+Move that file off the machine Postern runs on. Or use the backup file instead,
+which holds the key.
 
 Then press **Acknowledge…**. A bar asks
 `Acknowledge that you hold a copy of the vault key?` and adds
@@ -209,60 +221,69 @@ row reads `Acknowledged as backed up. Postern cannot check the copy.`
 The acknowledgement is your statement that you hold a copy. Postern cannot
 check it, and the Console never shows the key. The acknowledgement
 counts only for the key file that was at the path when you made it. Postern asks
-again about a new key file at the same path, as after a restore, a rotation or a
-swap. It also asks again about the same key after a `chmod`. Postern 0.2.0 is the
-first version with this row.
+again about a new key file at the same path, as after a restore or a swap. It
+also asks again about the same key after a `chmod`.
 
-**Write the marker yourself.** This works on every version. The marker is a file
-beside the key. Its name is the key's own filename plus `.backed-up`, so on a
-stock Docker install it is `/app/.pci/master.key.backed-up`. In the folder that
-holds `docker-compose.yml`, run:
+**Write the marker yourself.** The marker is a file beside the key. Its name is
+the key's own filename plus `.backed-up`, so on the npm install it is
+`~/.postern/vault/master.key.backed-up`. Run:
 
 ```bash
-docker compose exec app sh -c \
-  'date -u +%Y-%m-%dT%H:%M:%SZ > /app/.pci/master.key.backed-up && chmod 600 /app/.pci/master.key.backed-up'
+date -u +%Y-%m-%dT%H:%M:%SZ > ~/.postern/vault/master.key.backed-up && chmod 600 ~/.postern/vault/master.key.backed-up
 ```
 
 Postern counts the marker only when it is not older than the key file's last
 change. Write the date into it anyway, so a later you knows when you took the
-copy. If you set `PCI_MASTER_KEY_PATH`, use that path plus `.backed-up` instead.
-The marker sits in the same volume as the key on purpose. `docker compose down -v`
-takes both, and a marker that outlived its key would be a lie.
+copy. The marker sits beside the key on purpose. Deleting the home folder takes
+both, and a marker that outlived its key would be a lie.
 
 <Warning>
-  **Hold the key yourself** — but only on a Postern that has connected nothing
-  yet, or through [the rotation above](#rotating-the-master-key). Set
-  `PCI_MASTER_KEY` in `.env` to a base64 32-byte value you keep, then restart.
-  Postern then treats the key as yours: no marker, and the banner never prints
-  again. Point a new key at a vault an old key filled, and Postern refuses to
-  start.
+  **Hold the key yourself**, but only on a Postern that has connected nothing
+  yet. Set `PCI_MASTER_KEY` in `settings.env` to a base64 32-byte value you keep,
+  before the first start. Postern then treats the key as yours: no marker, and
+  the banner never prints. Point a new key at a vault an old key filled, and
+  Postern refuses to start.
 </Warning>
 
 With the key in `PCI_MASTER_KEY`, the **Vault key** row reads
 `You manage this key yourself, in PCI_MASTER_KEY. Keep that value safe; without it, no stored credential opens.`
 It shows no path and no button.
 
-The banner comes back after every restore. A restore writes the key into a new,
-empty volume, and the acknowledgement was for the old key file. Acknowledge it
-again.
+The banner comes back after every restore. A restore writes a new key file, and
+the acknowledgement was for the old one. Acknowledge it again.
+
+<Note>
+  **On the Docker install,** the key file is `/app/.pci/master.key`, inside the
+  storage area named `pci_master_key`. `docker compose down -v` deletes that
+  storage area, and every credential encrypted under the key with it. Its marker
+  is `/app/.pci/master.key.backed-up`, written from the folder that holds
+  `docker-compose.yml`:
+
+  ```bash
+  docker compose exec app sh -c \
+    'date -u +%Y-%m-%dT%H:%M:%SZ > /app/.pci/master.key.backed-up && chmod 600 /app/.pci/master.key.backed-up'
+  ```
+
+  [Move from the Docker install](/operate/move-from-docker) carries the key to
+  the npm install in the backup file.
+</Note>
 
 ### Behaviours you will meet
 
 | Behaviour you will meet | Why |
 |---|---|
-| `scripts/backup.sh` exits with `refusing a keyless backup` and writes nothing | It reads the key from a host path, `.pci/master.key`. Under Docker the key is inside the `pci_master_key` volume, so no such file exists. When you manage the key yourself it writes a note that records that, and you still archive the value yourself. |
-| The database copy needs no password | The command runs inside the database container and connects over that container's own socket. The database service opens no port to the machine at all. |
-| Migrations are harmless on a restored database | They see an already-current schema and change nothing. The vault check runs before Postern serves any port, which is why `/healthz` answers nothing for the first few seconds after `docker compose up -d app`. |
+| `postern backup` refuses and writes nothing | The backup checks that the vault key opens the stored credentials, as they were at the moment it read the database. If the key does not open them, there is no backup to make. |
+| The backup file holds the key, and `settings.env` is not in it | A restore needs the key and the data together. Your settings are yours to copy, and a provider's app secret may be among them. |
+| The first start after a restore changes the database | Postern applies the database changes that are newer than the backup. You run nothing by hand. The vault check then runs before Postern serves any port. |
 | You can run the same erase twice | The deletes run as independent statements, not one transaction, and a repeated delete does nothing. The same command again deletes what an erase that stopped partway left. |
-| A restore pipes the key through standard input | That keeps the key off any folder shared between your machine and the container. |
 
 `/api/export` answers on this computer only, like every other admin route —
 [what protects each route group](/reference/ports#the-console-has-no-authentication).
 
 ## Confirm it works
 
-- `docker compose ps` shows `app` as `healthy`, so the vault check passed at
-  start-up.
+- `postern status --json` reports `"running": true` and `"healthy": true`, so the
+  vault check passed at start-up.
 - A source you connected shows a recent time under **Last synced** in the Console,
   and no error word. That is a real decryption, not the narrow start-up check.
 - If you took your own copy of the key, **Settings** → **Vault key** reads
@@ -273,22 +294,22 @@ again.
 
 | What you see | What to do |
 |---|---|
-| Postern refuses to start and names a key label | Read `PCI_MASTER_KEY_ID` in `.env`. Set it back to the label the message names — `env`, `file` or `auto` — then run `docker compose up -d app`. The key is usually intact and only its label changed. |
+| Postern refuses to start and names a key label | Read `PCI_MASTER_KEY_ID` in `settings.env`. Set it back to the label the message names, `env`, `file` or `auto`, then run `postern start`. The key is usually intact and only its label changed. |
 | `VAULT KEY IS NOT BACKED UP` on every start, after you took a backup | You have not acknowledged the copy, or the key file changed after you did. Acknowledge it in **Settings** → **Vault key**: [the backup banner](#the-backup-banner-and-how-to-stop-it). |
 | The **Vault key** row shows no **Acknowledge…** button | It reads `Acknowledged as backed up. Postern cannot check the copy.`, or the key is in `PCI_MASTER_KEY`. Neither has anything to acknowledge. |
-| Postern restored cleanly and then every source fails | The key does not match the database copy. A wrong key restores cleanly and then decrypts nothing. Restore the key that belongs to that copy, or the pre-rotation key if you rotated after taking it. |
+| Postern restored cleanly and then every source fails | The key does not match the data. A wrong key restores cleanly and then decrypts nothing. If you hold the key yourself, put the `PCI_MASTER_KEY` value you had when you made the backup in `settings.env`. Otherwise restore again from the backup file, which holds its own key. |
 
 ## What you have now
 
-Your credentials are encrypted and your data is not. The master key is 32 raw
-bytes with no passphrase behind it, so your own copy of that file is the only
-recovery path there will ever be — and `docker compose down -v` ends it for good.
+Your credentials are encrypted and your data is not. The vault key is 32 raw
+bytes with no passphrase behind it, so your own copy is the only recovery path
+there will ever be. Deleting the home folder without one ends it for good.
 
 ## Next
 
 <Columns cols={2}>
   <Card title="Back up, export and erase" href="/operate/backup-and-export">
-    the copy to take, the order to take it in, and what erase leaves behind
+    `postern backup`, the copy to keep, and what erase leaves behind
   </Card>
   <Card title="Provider sign-ins" href="/reference/provider-sign-ins">
     what each provider needs, and the three credentials that behave like
