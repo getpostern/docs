@@ -1,0 +1,232 @@
+---
+title: "Move from the Docker install"
+description: "Move a Docker install of Postern to the npm install, and keep your data, your credentials, your agent keys and their grants."
+---
+
+<Info>
+  **Before you start**
+
+  - **The Docker image gets no more releases.** 0.1.4 is the last one. A Docker install keeps
+    running as it is until you move it.
+  - **Everything in the database moves.** Your data, your credentials, your agent keys and grants,
+    and your agents' wake-up requests are rows in the database. The vault key travels in the backup
+    file.
+  - **Your settings do not move by themselves.** You copy them from `.env` to `settings.env` by
+    hand, in step 6.
+  - **A terminal on the machine that runs the Docker install,** in the folder that holds
+    `docker-compose.yml` and `.env`. The new install can be on the same machine or on another one,
+    of another system or chip. It needs what [Install Postern](/start/install) lists.
+  - **The old container must reach the npm registry,** for one run in step 3. The move needs no new
+    image.
+  - **Never run `docker compose down -v` during the move.** It deletes the old data and the old
+    vault key. Until you have checked the new install, the stopped Docker install is your way back.
+</Info>
+
+<Steps>
+
+<Step title="Install Postern with npm, and do not start it" titleSize="h2" id="install">
+
+On the machine that will run Postern, install it and note the version that it prints:
+
+```bash
+npm install -g postern
+postern version
+```
+
+Do not run `postern start` yet. `postern restore` works only into a home folder that has no
+database. [Install Postern](/start/install#install) says what to do if npm refuses with `EACCES`.
+
+</Step>
+
+<Step title="Stop the old Postern" titleSize="h2" id="stop-app">
+
+Stop the old Postern, so that it does not sync again and two installs never use your sources at the
+same time. The database keeps running. From the folder that holds your `docker-compose.yml`:
+
+```bash
+docker compose stop app
+```
+
+</Step>
+
+<Step title="Make the backup in a one-off container of the old image" titleSize="h2" id="backup">
+
+Put the version from step 1 in place of `<version>`. The file holds the vault key, so the line makes
+it under a tight `umask`:
+
+```bash
+( umask 077; docker compose run --rm -T -e POSTERN_INSTALL=image -e npm_config_omit=optional --entrypoint npx app -y postern@<version> backup --stdout --env </dev/null > postern-backup.tar.gz )
+```
+
+It must exit `0`. A refused backup leaves an empty file, and an empty file is not a backup.
+
+What the line does:
+
+- A one-off container of your old image already has the database address and the vault key's
+  storage area. `npx` fetches the new backup command into that container for this one run.
+- `POSTERN_INSTALL=image` tells the command that it runs in a Docker install. The old image does not
+  say so by itself.
+- `--env` then takes the database address and the vault key from that container's own settings. So
+  the key comes from its storage area, never from a stale copy on your own disk.
+- `npm_config_omit=optional` leaves out the database programs, which this one run does not need.
+
+Postern's release test runs these steps against the published 0.1.4 image.
+
+</Step>
+
+<Step title="Stop the rest of the Docker install" titleSize="h2" id="stop-all">
+
+In the same folder:
+
+```bash
+docker compose stop
+```
+
+Leave its two storage areas alone. They hold the old data and the other copy of the vault key, and
+the stopped install is your way back.
+
+</Step>
+
+<Step title="Restore the backup on the npm install" titleSize="h2" id="restore">
+
+Do this on the machine where you installed Postern in step 1. If that is another machine, copy the
+backup file there in a private way, for example with `scp`:
+
+```bash
+scp postern-backup.tar.gz <you>@<other-computer>:~/
+```
+
+Then, on the machine that runs the npm install:
+
+```bash
+postern restore postern-backup.tar.gz
+```
+
+When it is done, it says what the install now holds: where the vault key is, how many agent keys,
+OAuth clients and wake-up requests came with the backup, and whether the install is published to the
+internet. Read those lines.
+
+</Step>
+
+<Step title="Copy your settings by hand" titleSize="h2" id="settings">
+
+The restore makes no `settings.env`. If the file is not there at the first start, Postern writes one
+with comments only, and the settings you had are not used.
+
+Open `.env` in the old folder. Put each line that you set there into `settings.env` in the home
+folder, `~/.postern/settings.env`:
+
+- **Leave out** `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `POSTERN_VERSION`. Postern
+  refuses them in `settings.env`. It also refuses `REST_HOST`, `MCP_HTTP_HOST` and
+  `PCI_MASTER_KEY_PATH`.
+- **Carry a provider's app secret** if you set one in `.env`, such as a `*_OAUTH_CLIENT_SECRET` or
+  `PLAID_SECRET`.
+- **Keep `REST_PORT` and `MCP_HTTP_PORT` as they were.** Then the address providers send you back to
+  and the agent address stay the same, and nothing changes at your providers or in your agents'
+  settings.
+- **If you hold the vault key yourself,** `PCI_MASTER_KEY` must be in the file before the first
+  start, with `PCI_MASTER_KEY_ID` if you set one. Without it Postern refuses to start.
+
+Then make the file readable by you alone:
+
+```bash
+chmod 600 ~/.postern/settings.env
+```
+
+</Step>
+
+<Step title="Start the npm install and check it" titleSize="h2" id="start">
+
+```bash
+postern start
+```
+
+At this first start, Postern applies the database changes that are newer than your old install. You
+run nothing by hand. Your agents' keys work as before. If the vault key does not match the data, the
+start fails and `postern status` says that Postern does not run.
+
+Then check:
+
+```bash
+postern status --json
+```
+
+It must report `"running": true` and `"healthy": true`. That proves the database answers. It does
+not prove that the key opens your credentials. For that, open the Console and press **Sync now** on
+a connection: [Check that the key opens your credentials](/operate/backup-and-export#restore-verify).
+
+To go back before step 8: run `postern stop`, then `docker compose start` in the old folder.
+
+An agent that follows changes with `get_changes` is told that its position is not one this store
+gave (`status: reset`). It reads the current state again and goes on from the new position. This is
+expected.
+
+</Step>
+
+<Step title="Remove the old containers" titleSize="h2" id="down">
+
+Once the new install works, in the old folder:
+
+```bash
+docker compose down
+```
+
+That removes the containers and keeps the storage areas.
+
+<Warning>
+  `docker compose down -v` deletes the old data and the old vault key. Run it only after you have
+  checked the new install and hold the backup file off the machine.
+</Warning>
+
+The backup file holds the vault key. Whoever has it can open every credential in it. Keep a copy off
+this machine, somewhere private.
+
+</Step>
+
+</Steps>
+
+## What moves, and what does not
+
+| | |
+|---|---|
+| **Moves in the backup file** | Your data, your stored credentials, your agent keys and grants, your agents' wake-up requests, the public address you set in the Console, and the vault key. |
+| **Moves by hand** | Every line of `.env` that `settings.env` accepts. [Step 6](#settings). |
+| **Does not move** | `POSTGRES_*` and `POSTERN_VERSION`, which the npm install does not use. The acknowledgement of the vault key: acknowledge it again in **Settings** → **Vault key**. An agent's position in the changes, which starts again. |
+
+## Confirm it works
+
+- `postern status --json` reports `"running": true` and `"healthy": true`.
+- A connection you pressed **Sync now** on reads **Last synced** with a recent time, and no error
+  word.
+- Your agents connect with the keys they had.
+- After step 8, `docker volume ls` still lists two names that end in `pgdata` and `pci_master_key`.
+- The backup file exists somewhere other than the machine Postern runs on.
+
+## If something went wrong
+
+| What you see | What to do |
+|---|---|
+| `postern-backup.tar.gz` is empty, or the line in step 3 did not exit `0` | The backup refused and wrote nothing. Its message says why. Check that the container can reach the npm registry, then run step 3 again. |
+| `postern restore` refuses because the home folder has a database | Postern was started on this machine before. If you connected nothing there, run `postern stop`, then `mv ~/.postern ~/.postern-unused`, and restore again. Delete the moved folder only once the restored install works. Or restore into another home folder with `--home <folder>`. |
+| `postern restore` says `update Postern first` | A newer Postern made the backup. Run `npm install -g postern@latest`, then restore again. |
+| `postern start` refuses a line of `settings.env` | You copied a name that Postern refuses, such as `POSTGRES_PASSWORD`. Delete that line and start again. |
+| Postern does not start after the restore | The vault key cannot open the stored credentials. Postern's message names the key label and the first record that failed. `postern start` prints the end of its log, and the whole log is in the `logs` folder of the home folder. Check `PCI_MASTER_KEY_ID` in `settings.env` first: the key itself is usually fine. To go back, run `postern stop`, then `docker compose start` in the old folder. |
+| A sign-in with Google, Microsoft or WHOOP fails with a redirect mismatch | `REST_PORT` is not what it was. Set it in `settings.env` as it was in `.env`, then run `postern restart`. |
+| The log prints `VAULT KEY IS NOT BACKED UP` | The restore wrote a new key file. Acknowledge it again in **Settings** → **Vault key**. |
+
+## What you have now
+
+Postern runs from npm, with everything the Docker install held. Its home folder is `~/.postern`, and
+its settings are in `settings.env`. The old storage areas stay on disk until you remove them
+yourself.
+
+## Next
+
+<Columns cols={2}>
+  <Card title="Back up, export and erase" href="/operate/backup-and-export">
+    `postern backup` · one file with the vault key and all the data · keep it off this machine
+  </Card>
+  <Card title="Install Postern" href="/start/install">
+    the commands, the home folder, settings, start at login, updates
+  </Card>
+</Columns>
