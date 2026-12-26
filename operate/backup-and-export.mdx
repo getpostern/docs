@@ -1,323 +1,182 @@
 ---
 title: "Back up, export and erase"
-description: "Save the master key and the database in one file, restore them on another machine, export your cached data as JSON, and erase it."
+description: "Save the vault key and the database in one file with postern backup, restore it on another machine, export your cached data as JSON, and erase it."
 ---
 
 <Info>
   **Before you start**
 
-  - **A terminal on the machine Postern runs on.** Every command runs from the folder that holds
-    `docker-compose.yml` and `.env`.
-  - **Postern installed and running.** [Install Postern](/start/install) if it is not.
+  - **A terminal on the machine Postern runs on.** `postern backup` and `postern restore` run
+    there, from any folder.
+  - **Postern installed with npm.** [Install Postern](/start/install) if it is not. On the Docker
+    install? [Move from the Docker install](/operate/move-from-docker) makes its backup and restores
+    it on the npm install.
   - **The Console cannot back up.** Settings → **Your data** has a **Back up now** row, and its
-    **Back up** button is disabled. The row says where it runs:
-    `The master key plus a pg_dump tarball, run on the box.` Backup runs on the machine Postern
-    runs on, and the Console is never told how it went.
+    **Back up** button is disabled. The row says what to run:
+    `Run postern backup: one file with the vault key and all the data. Keep a copy of it off this machine. Only the key and Apple Health data cannot be re-synced.`
   - **Postern never backs up on its own.** You decide when to run this, and where the copy goes.
-  - **These commands are for macOS and Linux.** Postern runs under Docker, so it should also run
-    on Windows. Nobody has tested that. This page has no PowerShell form.
+    Postern ships no schedule and no remote target.
+  - **Your own Postgres?** `postern restore` restores only into the database that Postern starts.
+    Back up your own Postgres with its own `pg_dump` and `pg_restore`, with a copy of
+    `vault/master.key` beside the dump.
 </Info>
 
 ## Choose your path
 
 | If you want to… | Then |
 |---|---|
-| protect yourself against the loss of this machine | [Check who holds the master key](#key-custody), then work down to step 6 |
-| move Postern to another machine, or recover from a lost one | [Unpack the backup file on the new machine](#restore-unpack) |
+| protect yourself against the loss of this machine | [Make a backup](#backup), then [copy it off the machine](#copy-off) |
+| move Postern to another machine, or recover from a lost one | [Restore on the new machine](#restore) |
+| move the Docker install to the npm install | [Move from the Docker install](/operate/move-from-docker) |
 | read your cached data somewhere else | [Export everything as one JSON file](#export) |
 | destroy cached data — one connection, one sector, or all of it | [Choose what to erase](#erase-scope) |
 
 <Steps>
 
-<Step title="Check who holds the master key" titleSize="h2" id="key-custody">
-
-A backup is one file that holds two things: the master key, and the Postgres database. Neither works
-without the other.
-
-Who holds the master key decides the next three steps. In the folder that holds
-`docker-compose.yml`, run:
+<Step title="Make a backup" titleSize="h2" id="backup">
 
 ```bash
-grep -c '^PCI_MASTER_KEY=' .env
+postern backup
 ```
 
-| It prints | Who holds the key | What to do |
-|---|---|---|
-| `0` | Postern | Follow every step below. |
-| `1`, with a value after the `=` | You | Skip steps 2, 3 and 8. |
-| `No such file or directory` | — | You are in the wrong folder. |
+It works while Postern runs and while it is stopped. It writes one file,
+`postern-backup-<UTC time>.tar.gz`, into the `backups` folder of the home folder. Only your user can
+read it.
 
-An empty `PCI_MASTER_KEY=` counts as `0`. Postern reads an empty value as no value.
+- `--out <file>` names another file. Its folder must exist, and a backup never replaces a file that
+  is there.
+- `--stdout` writes the backup to standard output, and it is refused when that is a terminal. Sent
+  into a pipe, make the file at its end private: `umask 077` before, or `chmod 600` after. A refused
+  backup writes nothing, but with `--stdout > file` the shell has already made an empty file. That
+  empty file is not a backup.
 
-**Postern holds it.** Postern makes a 32-byte key at its first start, before it answers on any
-port. Postern keeps the key at `/app/.pci/master.key`, inside a Docker storage area named
-`pci_master_key`. The storage area is the key.
+**It is consistent, or it is not made.** The backup reads the whole database at one moment. It
+checks that the vault key opens the stored credentials as they were at that moment. If the key does
+not open them, it refuses and writes nothing. Control-C during a backup removes what was written so
+far and leaves nothing behind.
 
-**You hold it.** The value after the `=` is the key, and the storage area holds nothing to copy.
-Store that value in your password manager, away from the database copy. On the new machine, put
-`PCI_MASTER_KEY` — and `PCI_MASTER_KEY_ID`, if you set one — into `.env` before Postern's first
-boot there.
+The file holds:
 
-`scripts/backup.sh` in the repository does not work on the shipped Docker layout. It exits with
-`refusing a keyless backup` and writes nothing.
-[Why, and what it does when you hold the key](/reference/vault#behaviours-you-will-meet)
+- `manifest.json`: the format version, the Postern version, the database changes that were applied,
+  the tables with their columns and row counts, where the vault key comes from, and whether the file
+  holds it;
+- `vault/master.key`, when the key is a file;
+- `data/<table>.copy`: one file for each table.
+
+The format is the same on every system and chip. A backup made on a Mac restores on Linux, and a
+backup made on Linux restores on a Mac.
+
+**If you hold the key yourself** (`PCI_MASTER_KEY` in `settings.env`), the file does not hold it.
+The backup says that the new install needs the same setting before its first start. Keep the value
+yourself, apart from the backup file, for example in your password manager.
 
 </Step>
 
-<Step title="Copy the master key out of the running container" titleSize="h2" id="capture-key">
+<Step title="Copy the backup and your settings off the machine" titleSize="h2" id="copy-off">
 
 <Warning>
-  Take the master key from the container, never from a `./.pci/master.key` file in your own folder.
-  That file is a **different key**. Paired with a database copy from the container, it makes a
-  backup file that restores cleanly and then decrypts nothing. Postern then refuses to start.
+  The backup file holds the vault key. Whoever has it can open every credential in it. Keep a copy
+  off this machine, somewhere private.
 </Warning>
 
-With Postern running, in the folder that holds `docker-compose.yml`, run:
-
-```bash
-mkdir -p ./backup-staging && chmod 700 ./backup-staging
-docker compose exec -T app cat /app/.pci/master.key > ./backup-staging/master.key
-chmod 600 ./backup-staging/master.key
-```
-
-Check what you captured. On macOS:
-
-```bash
-wc -c < ./backup-staging/master.key
-shasum -a 256 ./backup-staging/master.key
-```
-
-On Linux, the second line is `sha256sum ./backup-staging/master.key`.
-
-`wc -c` prints `32`. Anything else means you captured something other than the master key.
-
-Write the checksum into your password manager, beside the name of the backup file you make in
-step 5. You compare it at restore time. It proves a master key and a database copy came out of the
-same backup file. Do not keep it only here — this is the machine you may lose.
-
-</Step>
-
-<Step title="Read the master key when Postern is stopped" titleSize="h2" id="capture-key-stopped">
-
-Skip this step if step 2 worked.
-
-If the `app` container is not running — including after Postern refused to start — the same bytes
-sit in the storage area. Docker puts your folder's name in front of the storage area's name, so
-resolve the real name first:
-
-```bash
-KEYVOL=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/.pci"}}{{.Name}}{{end}}{{end}}' \
-  "$(docker compose ps -aq app)")
-
-docker run --rm -v "$KEYVOL":/k alpine cat /k/master.key > ./backup-staging/master.key
-```
-
-`echo "$KEYVOL"` prints a name that ends in `_pci_master_key`.
-
-Now run the two checks from step 2, and write the checksum down the same way.
-
-</Step>
-
-<Step title="Copy the database" titleSize="h2" id="dump-database">
-
-Postern can stay running for this. Optional: for a copy that nothing can change while it is made,
-stop Postern first with `docker compose stop app`, and leave the database running.
-
-In the same folder, run:
-
-```bash
-docker compose exec -T db pg_dump -U pci -d pci -Fc > ./backup-staging/pci.dump
-```
-
-`-Fc` writes the compressed format that `pg_restore` reads back. No password is needed.
-[Why](/reference/vault#behaviours-you-will-meet)
-
-If you changed `POSTGRES_USER` or `POSTGRES_DB` in `.env`, use your own values in place of `pci`.
-
-If you stopped Postern, start it again now:
-
-```bash
-docker compose start app
-```
-
-`ls ./backup-staging` prints `master.key` and `pci.dump`.
-
-</Step>
-
-<Step title="Pack both halves into one file" titleSize="h2" id="archive">
-
-<Warning>
-  Anyone who gets this file can read every password inside it. The lines below set mode `0600`.
-  Keep it that way.
-</Warning>
-
-In the same folder, run:
-
-```bash
-tar -czf "postern-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" -C ./backup-staging .
-chmod 600 postern-backup-*.tar.gz
-rm -rf ./backup-staging
-```
-
-`ls postern-backup-*.tar.gz` prints one filename. It holds two files, and it is a backup only while
-it holds both:
-
-```text
-master.key    32 raw bytes  (absent when you hold the key — that value lives in your .env)
-pci.dump      pg_dump -Fc
-```
-
-`docker compose down -v` deletes the storage area that holds the master key. With a current backup
-file, that is recoverable.
-
-<Warning>
-  Never rotate the master key between step 2 and step 4. A database copy older than a rotation needs
-  the older master key. Take a fresh backup immediately before any rotation, and keep the older
-  backup file until every connection reads `ok` again.
-  [How a rotation and a backup drift apart](/reference/vault#rotating-the-master-key)
-</Warning>
-
-</Step>
-
-<Step title="Copy the backup file off the machine" titleSize="h2" id="copy-off">
-
-A backup that lives only on the machine it protects is not a backup.
+The last line that `postern backup` prints says so too. A backup that stays in the home folder is
+lost with the machine, and it is deleted with the home folder.
 
 To another computer you can reach over SSH:
 
 ```bash
-scp postern-backup-*.tar.gz <you>@<other-computer>:~/
+scp ~/.postern/backups/postern-backup-*.tar.gz <you>@<other-computer>:~/
 ```
 
-To an external drive: plug it in, then copy the file across with `cp` or your file manager.
+To an external drive: plug it in, then copy the file across with `cp` or your file manager. Keep the
+file readable by you alone on the far side.
 
-Set the file to mode `0600` on the far side. Record where you put it in your password manager,
-beside the checksum from step 2.
+**`settings.env` is not in the backup.** The backup says so too. Copy `settings.env` from the home
+folder the same way, and keep that copy private as well. If a provider's app secret is set there, a
+`*_OAUTH_CLIENT_SECRET` or `PLAID_SECRET`, a restore without it has sign-ins that cannot renew.
 
 Postern prints `VAULT KEY IS NOT BACKED UP` to its log at every start until you acknowledge a copy
-of the master key. Skip this if you hold the key. The banner never prints then. With your copy off
-the machine:
+of the vault key. Skip this if you hold the key yourself: the banner never prints then. With your
+copy off the machine:
 
 1. In the Console, open **Settings**. Find the **Vault key** row under **Your data**.
 2. Press **Acknowledge…**. A bar opens. It asks `Acknowledge that you hold a copy of the vault key?`
    and adds `Postern cannot check your copy. The boot warning stops for this key.`
 3. Press **I have a copy**.
 
-The row now reads `Acknowledged as backed up. Postern cannot check the copy.` Postern 0.2.0 is the
-first version with this row. On an older Postern, write the marker file yourself:
-[the backup banner](/reference/vault#the-backup-banner-and-how-to-stop-it).
+The row now reads `Acknowledged as backed up. Postern cannot check the copy.`
 
 </Step>
 
-<Step title="Unpack the backup file on the new machine" titleSize="h2" id="restore-unpack">
+<Step title="Restore on the new machine" titleSize="h2" id="restore">
 
-The new machine needs Docker and the compose file first. Follow
-[Install Postern](/start/install) to the end of its step 2: install Docker, download
-`docker-compose.yml` into an empty folder, write a `POSTGRES_PASSWORD` line into `.env`. Compose
-refuses to start without that password. Add back any other variables you had set. Do not start
-Postern yet.
+`postern restore` works only into a home folder that has no database yet, and only while Postern is
+stopped. The home folder may not exist yet: the restore makes it. It never writes over a database or
+a vault key.
 
-Bring the backup file into that folder. From another computer that holds it:
-
-```bash
-scp <you>@<other-computer>:~/postern-backup-*.tar.gz .
-```
-
-From an external drive, copy it across with `cp` or your file manager. Unpack it, and check the
-master key against what you recorded:
+Bring the backup file to the new machine in a private way, for example with `scp`. Then install
+Postern, the version that made the backup or a newer one, and restore:
 
 ```bash
-mkdir -p ./restore && chmod 700 ./restore
-tar -xzf postern-backup-<stamp>.tar.gz -C ./restore
-wc -c < ./restore/master.key
-shasum -a 256 ./restore/master.key
+npm install -g postern
+postern restore postern-backup-<stamp>.tar.gz
 ```
 
-On Linux, the last line is `sha256sum ./restore/master.key`.
+What `postern restore` does, in order:
 
-`wc -c` prints `32`, and the checksum equals the one in your password manager. A checksum that does
-not match means the two halves come from different points in time. Postern will refuse to start
-rather than half-work.
+1. It reads what the backup holds. A backup made by a newer Postern is refused with the words
+   `update Postern first`, and nothing changes. A backup made by an older Postern is fine.
+2. It builds the database as the backup had it, in a staging folder, and loads the data into it.
+3. Only then does it move the database into place and write the key. A failure before this step, or
+   a Control-C, leaves the home folder as it was.
 
-</Step>
-
-<Step title="Put the master key in place before the first boot" titleSize="h2" id="restore-key">
-
-Skip this step if you hold the key. Put `PCI_MASTER_KEY`, and `PCI_MASTER_KEY_ID` if you used one,
-into `.env` instead.
-
-Boot is what opens the vault, so the master key must be in place before Postern's first start. In
-the folder that holds `docker-compose.yml`, run:
-
-```bash
-docker compose up -d db
-docker compose create app
-```
-
-`docker compose create` makes the container but does not start it. That creates the `pci_master_key`
-storage area, so there is somewhere to put the key.
-
-Run `docker compose ps` and read the STATUS column of the `db` row. It says `health: starting`,
-then `healthy`. The check runs every 5 seconds and gives up after 10 tries. A `db` row that never
-reads `healthy` means Postgres did not start, and `docker compose logs db` says why.
-
-With the `db` row healthy, run:
-
-```bash
-KEYVOL=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/.pci"}}{{.Name}}{{end}}{{end}}' \
-  "$(docker compose ps -aq app)")
-
-docker run --rm -i -v "$KEYVOL":/k alpine \
-  sh -c 'cat > /k/master.key && chmod 600 /k/master.key && chown 1000:1000 /k/master.key' \
-  < ./restore/master.key
-```
-
-`1000:1000` is the `node` user Postern runs as. Postern cannot read a key it does not own.
-
-</Step>
-
-<Step title="Restore the database" titleSize="h2" id="restore-database">
+Then it says what the install now holds: where the vault key is, how many agent keys, OAuth clients
+and wake-up requests came with the backup, and whether the install is published to the internet.
+Read those lines.
 
 <Warning>
-  **The first two lines destroy data.** They drop and recreate the database. Run them only when you
-  restore **over** an existing Postern. Nothing they delete is recoverable except from another
-  backup file. On a fresh machine the database is already empty: run the third line alone.
-
-  **Every line ends in `</dev/null` on purpose.** `docker compose exec -T` reads standard input.
-  Without `</dev/null` it swallows the rest of what you pasted, and everything after it never runs.
-  Run a multi-step restore from a saved script file, not from one paste.
+  A restore makes the backup file this whole install: its data, its stored credentials, its agent
+  keys and its published address. Restore only a backup that you made yourself.
 </Warning>
 
-```bash
-docker compose exec -T db dropdb   -U pci --if-exists pci </dev/null
-docker compose exec -T db createdb -U pci pci </dev/null
-docker compose exec -T db pg_restore -U pci -d pci --no-owner < ./restore/pci.dump
-```
-
-`pg_restore` finishes and names no failed item.
+**If you already started Postern on that machine,** the restore refuses, because the home folder has
+a database. If you connected nothing there, run `postern stop` and move that home folder aside with
+`mv ~/.postern ~/.postern-unused`. Then restore. Delete the folder you moved only once the restored
+install works. Or restore into another home folder with `--home <folder>`.
 
 </Step>
 
-<Step title="Start Postern and open a real credential" titleSize="h2" id="restore-verify">
+<Step title="Put your settings back, then start" titleSize="h2" id="restore-settings">
 
-In the same folder, run:
+The restore makes no `settings.env`. Copy the file from the old home folder into the new one before
+the first start. Only your user may read it: run `umask 077` first, or `chmod 600` after. If it is
+not there at the first start, Postern writes a file with comments only, and the settings you had are
+not used.
+
+- Keep `REST_PORT` as it was, or the address providers send you back to changes.
+  [The redirect address](/reference/provider-sign-ins#the-redirect-address-is-pinned-inside-postern).
+- If you hold the key yourself, `PCI_MASTER_KEY` must be in the file before the first start, or
+  Postern refuses to start.
+
+Then start Postern:
 
 ```bash
-docker compose up -d app
+postern start
 ```
 
-Run `docker compose ps` until the STATUS column of the `app` row reads `healthy`. Then run:
+At this start, Postern applies the database changes that are newer than the backup, and it checks
+the vault key. A wrong key is refused loudly, and Postern does not start.
+
+</Step>
+
+<Step title="Check that the key opens your credentials" titleSize="h2" id="restore-verify">
 
 ```bash
-docker compose logs app | grep -iE 'SecretAuth|MasterKey'
-curl -fsS http://localhost:8787/healthz
+postern status --json
 ```
 
-The grep prints nothing, and `/healthz` answers `{"status":"ok"}`. That says Postern is running and
-its database is reachable. It does not say the master key matches the vault. A
-`VAULT KEY IS NOT BACKED UP` line is not a restore failure. The restore wrote a new key file, and an
-acknowledgement counts only for the key file it was made for.
-[Acknowledge it again](/reference/vault#the-backup-banner-and-how-to-stop-it).
+It must report `"running": true` and `"healthy": true`. That proves the database answers. It does
+not prove that the vault key matches the vault.
 
 Now open a real credential:
 
@@ -330,15 +189,21 @@ Now open a real credential:
 5. Its status reads **Last synced** with a recent time, and shows no error word.
 
 A sync opens that connection's encrypted credential. Every connection that syncs again is the only
-end-to-end proof that the master key and the database copy belong together. Delete `./restore`, and
-keep the backup file.
+end-to-end proof that the vault key and the data belong together. Keep the backup file.
+
+A `VAULT KEY IS NOT BACKED UP` line is not a restore failure. The restore wrote a new key file, and
+an acknowledgement counts only for the key file it was made for.
+[Acknowledge it again](#copy-off).
+
+An agent that follows changes with `get_changes` is told after a restore that its position is not
+one this store gave (`status: reset`). It reads the current state again and goes on from the new
+position. This is expected.
 
 <Note>
-  `SecretAuthError` or `MasterKeyError` in the log means the master key and the database copy are
-  from different points in time. So does a refusal to start that names a `key_id` it cannot open.
-  Check `PCI_MASTER_KEY_ID` first: Postern looks rows up by that label, so the key can be right and
-  only its label wrong. Otherwise capture the master key again from the old machine and restore again. If
-  the old machine is gone and the key went with it, the data cannot be recovered.
+  If Postern refuses to start after a restore, the vault key cannot open the stored credentials. The
+  message names the key label and the first record that failed. Check `PCI_MASTER_KEY_ID` in
+  `settings.env` first: Postern looks records up by that label, so the key can be right and only its
+  label wrong. If the old machine is gone and the key went with it, the data cannot be recovered.
 </Note>
 
 </Step>
@@ -515,13 +380,12 @@ to delete what is left. [Why](/reference/vault#behaviours-you-will-meet)
 
 ## Confirm it works
 
-- `wc -c` on the captured `master.key` prints `32`.
-- The checksum you compute after you unpack the file equals the one in your password manager.
-- The backup file holds both `master.key` and `pci.dump`. When you hold the key it holds `pci.dump`
-  alone, and you can produce the `PCI_MASTER_KEY` value from where you stored it.
-- The backup file also exists somewhere other than the machine Postern runs on.
-- After a restore: a connection you clicked **Sync now** on reads **Last synced** with a recent time,
-  and no error word.
+- `ls ~/.postern/backups` lists a file named `postern-backup-<UTC time>.tar.gz`.
+- The backup file, and a copy of `settings.env`, also exist somewhere other than the machine Postern
+  runs on. When you hold the key, you can also produce the `PCI_MASTER_KEY` value from where you
+  stored it.
+- After a restore: `postern status --json` reports `"running": true` and `"healthy": true`, and a
+  connection you clicked **Sync now** on reads **Last synced** with a recent time, and no error word.
 - **Settings** → **Vault key** reads `Acknowledged as backed up. Postern cannot check the copy.`
   When you hold the key, it reads
   `You manage this key yourself, in PCI_MASTER_KEY. Keep that value safe; without it, no stored credential opens.`
@@ -530,18 +394,21 @@ to delete what is left. [Why](/reference/vault#behaviours-you-will-meet)
 
 | What you see | What to do |
 |---|---|
-| `refusing a keyless backup` from `scripts/backup.sh` | That script reads a host path; the key is inside a Docker storage area. Ignore the script and follow [step 2](#capture-key). |
-| `wc -c` prints anything other than `32` | Delete `./backup-staging/master.key` and redo [step 2](#capture-key) — or [step 3](#capture-key-stopped) if `docker compose exec` cannot reach the `app` container. |
-| `SecretAuthError`, `MasterKeyError`, or a refusal to start that names a `key_id` | Check `PCI_MASTER_KEY_ID` in `.env` first. If that is right, capture the master key again from the old machine, then redo [step 8](#restore-key) and step 9. |
-| `confirmation token does not match the requested scope` | Nothing was deleted. Postern wants the connection id, the sector name, or `ERASE-ALL` — not `ERASE`. Send the erase with the matching body: [step 13](#erase-send). |
-| `<bank>: Plaid did not confirm the unlink.` after an erase | The bank may still be linked and billed. Press **Try again** beside it, or disconnect it later: [step 12](#erase-scope). |
-| `VAULT KEY IS NOT BACKED UP` after a restore | The restore wrote a new key file. Acknowledge it again in **Settings** → **Vault key**: [step 6](#copy-off). |
+| `postern backup` refuses and writes nothing | The backup checks that the vault key opens the stored credentials, and refuses when it does not. Its message says why. |
+| `postern restore` refuses because the home folder has a database | Postern was started on this machine before. [Step 3](#restore) says how to move that folder aside. |
+| `postern restore` says `update Postern first` | A newer Postern made the backup. Run `npm install -g postern@latest`, then restore again. |
+| Postern refuses to start after a restore and names a key label | Check `PCI_MASTER_KEY_ID` in `settings.env` first. If you hold the key yourself, check that `PCI_MASTER_KEY` is there. [Step 5](#restore-verify). |
+| After a restore, sign-ins with one provider stop renewing | Its app secret was in `settings.env` and did not come back. Put the line back, then run `postern restart`. |
+| `confirmation token does not match the requested scope` | Nothing was deleted. Postern wants the connection id, the sector name, or `ERASE-ALL` — not `ERASE`. Send the erase with the matching body: [step 8](#erase-send). |
+| `<bank>: Plaid did not confirm the unlink.` after an erase | The bank may still be linked and billed. Press **Try again** beside it, or disconnect it later: [step 7](#erase-scope). |
+| `VAULT KEY IS NOT BACKED UP` after a restore | The restore wrote a new key file. Acknowledge it again in **Settings** → **Vault key**: [step 2](#copy-off). |
 
 ## What you have now
 
-One backup file at mode `0600`, with a 32-byte master key and a database copy that restore only
-together. A second copy of that file sits off this machine. An export is separate: a readable JSON
-snapshot of your cached data, with no credentials in it and no route that reads it back.
+One backup file, readable by you alone, with the vault key and every table. It restores on any
+system Postern runs on. A second copy of that file and of `settings.env` sits off this machine. An
+export is separate: a readable JSON snapshot of your cached data, with no credentials in it and no
+route that reads it back.
 
 If you erased, the rows are gone and the record says so. A sync brings most sources back. What
 Apple Health pushed does not come back, and a bank that Plaid unlinked must be added again.
