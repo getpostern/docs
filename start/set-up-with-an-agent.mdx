@@ -15,8 +15,8 @@ that address, or the local copy if you cloned the repository.
 
 ## What the agent does, and what stays yours
 
-The agent does every step a program can do: it installs Docker if the machine has none (it asks
-first), fetches the compose file, starts the gateway, and verifies each connection after you
+The agent does every step a program can do: it checks the machine, installs Node where it can
+(it asks first), installs Postern with npm, starts it, and verifies each connection after you
 make it. It stops and tells you what is needed at every step only you can do.
 
 Yours are the sign-ins and the secrets. You sign in to each provider yourself, and you paste
@@ -28,7 +28,9 @@ and about half of connecting it to your life. The slow parts — provider sign-i
 consoles — stay human.
 
 The file was executed end to end on a clean machine by a first-time user on 2026-08-08, and the
-lessons of that run are folded into it.
+lessons of that run are folded into it. That run installed the Docker image. The install steps
+were rewritten for npm on 2026-12-26 and checked against the command. No agent has run them on a
+clean machine yet.
 
 ## If you would rather do it by hand
 
