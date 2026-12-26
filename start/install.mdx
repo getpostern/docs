@@ -1,146 +1,120 @@
 ---
 title: "Install Postern"
-description: "Run Postern under Docker on a machine you own, then open its Console."
+description: "Install Postern with npm on a machine you own, start it, and open its Console."
 ---
 
 <Info>
   **Before you start**
 
-  - **Docker.** [Install Docker](https://docs.docker.com/get-docker/) first. It is the only thing
-    you install by hand.
+  - **Node 22 or later, with its npm.** [Install Node](https://nodejs.org/en/download) first. It is
+    the only thing you install by hand. Postern brings its own database.
+  - **macOS 12 or later, or Linux with glibc,** on an x64 or arm64 chip. Windows is not supported
+    yet. [Where Postern does not run](#where-postern-does-not-run).
+  - **The download is mostly the database.** Postern itself is about 8 MB to download and 35 MB on
+    disk. Its database programs add about 120 MB to download and 300 MB on disk on a Mac, or about
+    23 MB and 58 MB on Linux. An empty database adds about 70 MB. Your data grows from there.
   - **A machine that stays on.** While it is off, your agents reach nothing. Keep it updated, the
     same as anything else you run.
-  - **About 10 minutes,** plus the time the image takes to download.
-  - **Somewhere to keep one password.** You create it in [step 2](#password). Postern's database
-    never accepts a different one afterwards, so open your password manager now.
-  - **Windows: not tested.** Postern runs under Docker, so Windows should work. Nobody has run it
-    there. Treat every Windows line on this page as untested.
+  - **About 10 minutes,** plus the download.
+  - **Running the Docker install today?** Do not install a second Postern beside it. Both would want
+    the same ports, and both would poll the same sources.
+    [Move from the Docker install](/operate/move-from-docker) instead.
 </Info>
 
 ## Choose your path
 
 | Postern will run on… | Then |
 |---|---|
-| the computer in front of you | Follow all four steps as written. |
-| another computer — a NAS, a spare machine, a computer with no screen | Sign in to that computer over SSH. Run steps 1 to 3 there, then [forward the Console port](#open-console) in step 4. |
+| the computer in front of you | Follow all three steps as written. |
+| another computer: a NAS, a spare machine, a computer with no screen | Sign in to that computer over SSH. Run steps 1 and 2 there, then [forward the Console port](#open-console) in step 3. |
+| a computer that runs the Docker install | [Move from the Docker install](/operate/move-from-docker). |
 
-Postern runs either way. A NAS or a spare machine works the same as the computer in front of you.
-The second path needs SSH on that computer, and nothing else changes.
+Postern runs either way. A spare machine works the same as the computer in front of you, as long as
+it meets the list above. The second path needs SSH on that computer, and nothing else changes.
 
 <Steps>
 
-<Step title="Get the compose file" titleSize="h2" id="get-file">
+<Step title="Install Postern" titleSize="h2" id="install">
 
 Open a terminal on the machine that will run Postern. On macOS, press **Command-Space**, type
-`Terminal`, press **Return**. On Windows, press the **Windows** key, type `PowerShell`, press
-**Return**.
+`Terminal`, press **Return**.
 
-Make a folder and download the one file Postern needs:
-
-```bash
-mkdir postern && cd postern
-curl -O https://raw.githubusercontent.com/getpostern/postern/main/docker-compose.yml
-```
-
-On Windows, type `curl.exe` — in PowerShell, `curl` means something else. Nobody has tested these
-lines:
-
-```powershell
-mkdir postern; cd postern
-curl.exe -O https://raw.githubusercontent.com/getpostern/postern/main/docker-compose.yml
-```
-
-The folder now holds one file, `docker-compose.yml`. Every command below runs from this folder.
-
-You can clone the whole repository instead, if you have Git:
-`git clone https://github.com/getpostern/postern.git && cd postern`. Postern needs nothing else
-from it.
-
-</Step>
-
-<Step title="Write the database password" titleSize="h2" id="password">
-
-Postern's database needs one password. It lives in a file named `.env`, beside
-`docker-compose.yml`.
-
-<Warning>
-  Postgres records this password the first time it starts. It never accepts a different one against
-  the same data, and there is no way to change it afterwards. Keep `.env`. Do not type the password
-  in front of `docker compose up`. That creates a new one on every run, and every other
-  `docker compose` command then fails.
-</Warning>
-
-In that folder, run the line for your system. It makes a password of letters and digits only. A
-`/`, `:`, `@`, `?`, `#`, `&` or `+` breaks the address Postern uses to reach its database. Postern
-then exits at once. `openssl rand -base64 32` is not a substitute: its output holds those characters
-often.
+Check Node first:
 
 ```bash
-printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env
+node --version
 ```
 
-On Windows, run these four lines in PowerShell. Nobody has tested them:
+It prints `v22` or a higher number. An older number, or `command not found`, means you install Node
+22 or later first.
 
-```powershell
-$b = New-Object byte[] 24
-[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
-$hex = [BitConverter]::ToString($b).Replace('-','').ToLower()
-Set-Content -Path .env -Value "POSTGRES_PASSWORD=$hex" -Encoding ascii
+To try Postern, run:
+
+```bash
+npx postern
 ```
 
-`.env` now holds one line: `POSTGRES_PASSWORD=` and 48 letters and digits. That is the whole of
-Postern's required configuration. Every other setting has a working default.
+To keep it, install it, then start it:
 
-Copy that line into your password manager now. The leading dot makes `.env` invisible in Finder and
-File Explorer. Do not make `.env` in Notepad — Notepad adds `.txt` to the name.
+```bash
+npm install -g postern
+postern start
+```
+
+`npx postern` is for a try. `npm install -g postern` is for keeps. `npx` runs Postern from a cache
+that npm may clear at any time, so Postern makes no login entry from an `npx` copy. Both ways use the
+same home folder, so what you set up with `npx` is still there after you install. If the `npx` copy
+is running when you install, run `postern restart`. It stops that copy and starts the installed one.
+
+If `npm install -g postern` fails with a permission error (`EACCES`), your Node belongs to the whole
+system. Run the install as an administrator, with `sudo npm install -g postern`. Then run every
+`postern` command as your own user, never with `sudo`.
 
 </Step>
 
 <Step title="Start Postern" titleSize="h2" id="start">
 
-Docker must be open first. On macOS and Windows, open the **Docker Desktop** application and wait
-for it to finish its own start-up. On Linux, Docker runs as a service and needs nothing opened.
+`postern start` starts Postern in the background. So does `npx postern`. The first start creates the
+database. That takes a few seconds, and the command says how long each step should take while it
+runs.
 
-From the folder that holds `docker-compose.yml`, start Postern:
+The command ends by printing three things:
 
-```bash
-docker compose up -d
-```
+- the Console address, `http://localhost:8787`;
+- the agent address, `http://127.0.0.1:8788/mcp`;
+- the home folder, which is `~/.postern` unless you chose another.
 
-The first run downloads the image `ghcr.io/getpostern/postern`, so it takes minutes. Later runs take
-seconds. The image runs on Intel and AMD machines, and on ARM machines such as Apple Silicon.
-Postern sets up its database tables before it answers anything, so port 8787 stays quiet for a few
-seconds after the command returns.
+If Postern already runs, `postern start` prints its status and changes nothing.
 
 Postern opens two ports to this computer only: **8787**, the Console port, and **8788**, the agent
 port. Only this computer can reach these addresses. Nothing on your Wi-Fi, and nothing on the
-internet, can. The database gets no port at all. Only Postern reaches it, over the private network
-Docker Compose creates.
+internet, can. The database gets no port at all. It has only a socket in the home folder, which only
+your user can open. No setting changes either.
 
 <Note>
-  If another program already holds 8787 or 8788, the `app` container does not start. Add a line to
-  `.env`, below the password line:
+  If another program already holds 8787 or 8788, `postern start` says so and changes nothing. Move
+  Postern's port in `settings.env`, the settings file in the home folder. On a first start that
+  folder does not exist yet, so make it and the file yourself:
 
-  ```
-  REST_PORT=8790
+  ```bash
+  umask 077 && mkdir -p ~/.postern
+  printf 'REST_PORT=%s\n' 8790 >> ~/.postern/settings.env
   ```
 
-  Then run `docker compose up -d` again. The Console now answers at `http://localhost:8790`, and
-  every `8787` below becomes `8790`. `MCP_HTTP_PORT` moves the agent port the same way. If you
-  already connected [Google](/connect/google), [Microsoft](/connect/microsoft) or
-  [WHOOP](/connect/whoop), change the address you registered there to the new port. They match it
-  exactly, character for character.
+  Then run `postern start` again. Postern keeps a settings file that it finds. The Console now
+  answers at `http://localhost:8790`, and every `8787` below becomes `8790`. `MCP_HTTP_PORT` moves
+  the agent port the same way. If you already connected [Google](/connect/google),
+  [Microsoft](/connect/microsoft) or [WHOOP](/connect/whoop), change the address you registered
+  there to the new port. They match it exactly, character for character.
 </Note>
 
 <Warning>
-  Docker keeps two storage areas outside the containers: your data, and the key that unlocks every
-  account you connect. `docker compose down -v` deletes both, permanently. Every account you
-  connected becomes unreadable, and nothing can recover them. `docker compose down` without `-v` is
-  safe: it removes the containers and leaves both storage areas alone.
+  The home folder holds the key that unlocks every account you connect, at `vault/master.key`.
+  Delete the home folder, or that file, and every account you connected becomes unreadable. Nothing
+  can recover them. `npm uninstall -g postern` deletes no data.
 
-  Take a copy of the key: [Back up, export and erase](/operate/backup-and-export). If Postern cannot
-  open the vault at start-up, it refuses to start rather than starting broken. A database restored
-  without its key stops there.
+  Take a copy: [Back up, export and erase](/operate/backup-and-export). If Postern cannot open the
+  vault at start-up, it refuses to start rather than starting broken.
 </Warning>
 
 <Note>
@@ -151,30 +125,17 @@ Docker Compose creates.
   Two things stop it. Take your copy of the key first, then choose one.
 
   1. **Acknowledge the copy in the Console.** Open **Settings**. Find the **Vault key** row under
-     **Your data**. It shows the command that copies the key off this machine. Press
-     **Acknowledge…**. Press **I have a copy**. Postern 0.2.0 is the first version with this row.
-     On an older Postern, write a marker file instead:
-     [the backup banner](/reference/vault#the-backup-banner-and-how-to-stop-it).
+     **Your data**. It shows the command that copies the key off this machine, and it names
+     `postern backup`, which makes one file with the key and all the data. Press
+     **Acknowledge…**. Press **I have a copy**.
 
-  2. **Hold the key yourself.** Put `PCI_MASTER_KEY` in `.env` — a base64 32-byte key you keep —
-     and restart. Make one with `openssl rand -base64 32`. Set it before the first start. A new key
-     against accounts encrypted under an old one makes Postern refuse to start.
+  2. **Hold the key yourself.** Put `PCI_MASTER_KEY` in `settings.env` before the first start. It is a
+     base64 32-byte key that you keep. Make one with `openssl rand -base64 32`. A new key against
+     accounts encrypted under an old one makes Postern refuse to start.
 
   A restore brings the notice back. The restore writes a new key file, and an acknowledgement
   counts only for the key file it was made for.
 </Note>
-
-Four commands cover the first week. Run them from the same folder:
-
-```bash
-docker compose ps                              # is it up
-docker compose logs -f app                     # read its log
-docker compose stop                            # pause it; docker compose start resumes
-docker compose pull && docker compose up -d    # move to a newer image
-```
-
-To hold one release instead of the newest, add its number to `.env`, with no `v` in front.
-`POSTERN_VERSION=0.1.0` holds release `v0.1.0`.
 
 </Step>
 
@@ -199,8 +160,8 @@ work, not a hang. Leave that window open, use a second terminal window for anyth
 own computer.
 
 Anyone who can reach the Console port can change your settings and create agent keys. It has no
-password, so it stays on this computer. Do not change the address in `docker-compose.yml` to your
-network. Do not put a tunnel service in front of it. The full argument is in
+password, so it stays on this computer. No setting moves it onto your network. Do not put a tunnel
+service in front of it. The full argument is in
 [The Console has no authentication](/reference/ports#the-console-has-no-authentication).
 
 The Console opens on a page headed `Your gate is new.` with one button, **Add your first source**.
@@ -219,43 +180,225 @@ off by default, and it never moves the Console off this machine.
 
 </Steps>
 
+## The commands
+
+Run them on the machine Postern runs on, from any folder.
+
+| Command | What it does |
+|---|---|
+| `postern start`, or `postern` alone | Starts Postern in the background. If it already runs, it prints the status and changes nothing. |
+| `postern stop` | Stops Postern and its database. Nothing of this install keeps running. |
+| `postern restart` | Stops, then starts. Run it after every change to `settings.env`. |
+| `postern status` | Says whether Postern runs, its version, its addresses, and where the data is. With `--json`, the same as one JSON object. It exits with `0` when Postern runs and `3` when it does not. |
+| `postern run` | Runs Postern in the foreground, in this terminal. The login entry uses it. |
+| `postern autostart on`, `postern autostart off` | Starts Postern at login, or stops doing so. [Start at login](#start-at-login). |
+| `postern backup`, `postern restore <file>` | Makes a backup, or restores one. [Back up, export and erase](/operate/backup-and-export). |
+| `postern version` | Prints the version. |
+
+Every command takes `--home <folder>`. A command that refuses before it changes anything exits with
+`2`, and its message says why. Postern writes its own output to the `logs` folder of the home folder.
+
+If the database stops by itself, Postern starts it again. If it stops more than three times in five
+minutes, Postern stops too, says why in its log, and leaves nothing running. After Postern itself
+was killed, the next `postern start` cleans up what it left and starts as usual.
+
+## The home folder
+
+Everything Postern keeps is in one folder, `~/.postern`: the database, the vault key and your
+settings. Only your user can read it.
+
+It is the same folder whichever folder you run the command from. To use another one, name it with
+`--home <folder>` or the environment variable `POSTERN_HOME`. Give its full path and keep it short.
+Postern refuses a relative path, and a path too long for the database's socket, before it creates
+anything. It also refuses a home folder inside a folder that another user owns or that others can
+write.
+
+Do not put the home folder on a synced or shared drive, such as a cloud folder or a network share.
+The vault key and the database would be copied to another place, and a database in a synced folder
+can be damaged.
+
+| In the home folder | What it is |
+|---|---|
+| `settings.env` | your settings |
+| `vault/master.key` | the vault key, which opens every stored credential |
+| `pg/data/` | the database |
+| `pg/password` | the database's password, made at random on the first start |
+| `run/` | the database's socket, and the lock that keeps a second Postern off this folder |
+| `runtime/` | on Linux, the library links that the database programs need |
+| `logs/` | Postern's output |
+| `backups/` | the backups that `postern backup` writes |
+
+Postern makes the folder so that no other user on the machine can read the files or reach the
+database. It checks this again at each start, and it refuses a home folder that belongs to another
+user.
+
+Only your user can read the home folder and reach the database. The Console port is different:
+every user account on this machine can reach it, and it has no sign-in of its own. Do not run
+Postern on a machine whose other users you do not trust.
+[The trust boundary](/reference/security-model#the-trust-boundary).
+
+## Settings
+
+`settings.env` in the home folder holds every setting, one `KEY=VALUE` per line. Postern reads no
+setting from your shell. After an edit, run `postern restart`.
+
+Postern writes the file at the first start, with comments that name every setting. It holds no
+secret until you add one, and only your user can read it. A start by hand and a start at login read
+the same file. A variable that you export in your shell changes nothing.
+
+From your shell, Postern keeps only what a program needs to run: `PATH`, `HOME`, the user name, the
+language and time zone, and the temporary folder. `postern run` refuses to run with `NODE_OPTIONS`
+set. A proxy for the calls to providers is not supported.
+
+Postern refuses these names in `settings.env`:
+
+- `REST_HOST` and `MCP_HTTP_HOST`. No setting widens where Postern listens.
+- `PCI_MASTER_KEY_PATH`. The key lives in the home folder.
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `POSTERN_VERSION`, settings of the Docker
+  install. Postern makes its own database, and the version is the installed one.
+
+A line that Postern refuses, or a name that it does not know, such as a misspelt one, stops the
+start with a message that names the line. Nothing changes.
+
+Everything above works with no settings at all. These are the ones people reach for:
+
+| Setting | When you need it |
+|---|---|
+| `REST_PORT`, `MCP_HTTP_PORT` | Another program holds 8787 or 8788. Moving `REST_PORT` also moves the address providers send you back to after you sign in. |
+| `PCI_MASTER_KEY` | You hold the vault key yourself. Base64 of exactly 32 bytes, set before the first start. |
+| `REST_ALLOWED_HOSTS` | You reach the Console through a name Postern would otherwise refuse, behind a proxy of your own. It widens what Postern accepts and adds no identity check. |
+| `MCP_PUBLIC_URL` | The public address, set here instead of in the Console. [Set up remote access](/start/remote-access#publish). |
+| `HA_URL` | Your Home Assistant address, set here instead of in the Console. The field in the Console is the better way. |
+| `DATABASE_URL` | Your own Postgres. [Use your own Postgres](#use-your-own-postgres). |
+
+Provider apps that you save in the Console win over `settings.env`. The `*_OAUTH_CLIENT_ID` and
+`PLAID_*` settings exist as a fallback for an install that never opens the Console.
+
+## Start at login
+
+```bash
+postern autostart on
+```
+
+That makes one login entry for this home folder. Postern then starts when you log in, and starts
+again if it stops with an error. A `postern stop` that you ask for stays stopped. If the start at
+login is refused, for example by a setting it does not accept, it is not tried again and again:
+`postern status` shows the reason. `postern autostart off` removes the entry. Run it from an
+installed copy. From an `npx` copy it refuses.
+
+- **macOS:** a LaunchAgent in `~/Library/LaunchAgents/`. It also starts Postern at once, if it does
+  not run. After that it starts at login, not at boot. On a Mac that nobody logs in to, turn on
+  automatic login, or Postern waits for the first login.
+- **Linux:** a systemd user service. It starts Postern at the next login or boot, not at once. Linux
+  runs a user's services only while that user is logged in, unless it keeps them for that user
+  ("linger"). On a server, linger keeps Postern running after you log out, and starts it at boot.
+  `postern autostart on` turns linger on where your user may do that. Where it needs an
+  administrator, it prints the one line to run: `sudo loginctl enable-linger <your user name>`.
+  Without it, Postern stops when you log out. On a Linux without systemd, `autostart` refuses.
+
+An update with `npm install -g postern@latest` keeps the login entry working, and so does a Node
+update by Homebrew. A switch of Node version under a version manager breaks it, and
+`postern status` then reports the login entry as `broken`. Run `postern autostart on` again. It
+writes the entry anew.
+
+## Update Postern
+
+Make a backup first, with `postern backup`. Then:
+
+```bash
+npm install -g postern@latest
+postern restart
+```
+
+The new version changes the database by itself when it starts. You run nothing by hand. Your data,
+your credentials and your agent keys stay, and a login entry keeps working. Until the restart,
+`postern status` shows the version that runs beside the one that is installed. The notes of each
+release say what changes for a running install.
+
+## Remove Postern
+
+```bash
+postern autostart off       # only if you turned it on
+postern stop
+npm uninstall -g postern
+```
+
+That removes the program and the login entry. `npm uninstall` deletes no data: the database, the
+vault key and your settings stay in the home folder. To delete them too, delete the home folder with
+`rm -rf ~/.postern`. That cannot be undone. Make a backup first if you may want the data again, and
+copy it out of the home folder, because a backup inside it is deleted with it.
+
+## Use your own Postgres
+
+Put this line in `settings.env`, with your own values, and run `postern restart`:
+
+```
+DATABASE_URL=postgres://<user>:<password>@<host>:<port>/<database>
+```
+
+Postern then starts no database and uses yours. The database must exist, and Postern applies its
+tables when it starts. Everything else stays the same: the home folder, the vault key in it, the
+settings and the commands. `postern status --json` reports `"database": "own"`.
+
+Make this choice before the first start if you can. Data that is already in Postern's own database
+stays there and does not move. `postern restore` restores only into the database that Postern
+starts. To back up your own Postgres, use its own `pg_dump` and `pg_restore`, with a copy of
+`vault/master.key` beside the dump.
+
+## Where Postern does not run
+
+In each of these cases Postern says so before it changes anything, and exits with `2`.
+
+| On | What works |
+|---|---|
+| Windows | Nothing yet. Postern does not run on Windows, and Linux under WSL is not tested. |
+| Alpine, or another Linux without glibc | Your own Postgres. |
+| the root user | Postgres does not run as root. Run Postern as your normal user, or use your own Postgres. |
+| Node older than 22 | Install Node 22 or later. |
+| a system or chip with no database programs in the package | Your own Postgres. |
+
+Postern brings its database for macOS and Linux, each on x64 and arm64. Where it cannot, its message
+ends with the way that works:
+`What works instead: your own Postgres. Put its address as DATABASE_URL in settings.env, in the Postern home folder.`
+
 ## Confirm it works
 
 Run these on the machine Postern runs on.
 
 ```bash
-docker compose ps
+postern status --json
 curl -s localhost:8787/healthz
-docker volume ls
+ls ~/.postern
 ```
 
-- `docker compose ps` lists `db` and `app` as `running`, and `app` turns `healthy` about 20 seconds
-  after that.
+- `postern status --json` exits with `0`, and reports `"running": true` and `"healthy": true`.
 - `curl -s localhost:8787/healthz` prints `{"status":"ok"}`. The same address in a browser shows the
   same thing.
-- `docker volume ls` lists two names that end in `pgdata` and `pci_master_key`.
-- `.env` sits beside `docker-compose.yml` and holds one line that begins `POSTGRES_PASSWORD=`.
+- `ls ~/.postern` lists `settings.env`, `vault` and `pg`, among others.
 
 ## If something went wrong
 
 | What you see | What to do |
 |---|---|
-| `docker compose up -d` stops at once and prints `set POSTGRES_PASSWORD in .env — generate one with: openssl rand -hex 24` | `.env` is missing or empty. Run the [step 2](#password) command again, in the folder that holds `docker-compose.yml`. |
-| `app` starts and exits within seconds, and your password holds a character that is not a letter or a digit | Run the [step 2](#password) command again, then `docker compose down -v && docker compose up -d`. That wipes the database, which is safe only before you connect anything. |
-| `db` is up, `app` cannot sign in to the database, and `.env` changed since the first start | Postgres kept the first password. Put the original line back in `.env`, then run `docker compose up -d`. |
-| `app` does not start, and another program on this computer already uses 8787 or 8788 | Move Postern's port. [Step 3](#start) carries the line to add. |
-| The browser shows a not-found page while `curl -s localhost:8787/healthz` still answers `{"status":"ok"}` | Postern runs, and its Console files are not where it looked. Run `docker compose logs app`; the log names the folder it tried. Set `PCI_CONSOLE_DIR` in `.env` to the right folder. |
-| The log prints `VAULT KEY IS NOT BACKED UP` at every start | That is the reminder, not a fault. [Step 3](#start) has the two ways to stop it. |
+| A `postern` command refuses, exits with `2`, and changes nothing | Its message says why. Windows, Alpine, the root user, an old Node, or a chip with no database programs: [Where Postern does not run](#where-postern-does-not-run). A line of `settings.env`: fix the line it names. |
+| `postern start` says a port is taken | Move Postern's port. [Step 2](#start) carries the lines. |
+| `npm install -g postern` fails with `EACCES` | [Step 1](#install) says what to run. |
+| `postern status` says Postern does not run, right after a start | The newest file in the `logs` folder of the home folder says why. |
+| Postern says the database programs are missing | Another package manager left out Postern's optional dependencies. Postern says so and gives the line that installs them again. |
+| A setting has no effect | Postern reads only `settings.env`, never your shell. Put the line there, then run `postern restart`. |
+| The browser shows a not-found page while `curl -s localhost:8787/healthz` still answers `{"status":"ok"}` | Postern runs, and its Console files are not where it looked. Its log in the `logs` folder names the folder it tried. Set `PCI_CONSOLE_DIR` in `settings.env` to the right folder. |
+| Postern stops when you log out of a Linux server | Linger is off. Run the administrator line that `postern autostart on` printed. |
+| Postern did not start at login | `postern status` says why the start at login was refused. |
+| The log prints `VAULT KEY IS NOT BACKED UP` at every start | That is the reminder, not a fault. [Step 2](#start) has the two ways to stop it. |
 
 ## What you have now
 
-Postern runs on a machine you own. Docker downloaded a finished image from
-`ghcr.io/getpostern/postern` and built nothing on that machine. There is no Postern account and no
-Postern server in the middle. You have connected nothing yet, and no agent can reach anything until
-you grant it.
+Postern runs on a machine you own, from one npm package, with a database of its own. Everything it
+keeps is in the home folder. There is no Postern account and no Postern server in the middle. You
+have connected nothing yet, and no agent can reach anything until you grant it.
 
-Three things are now yours to keep: the machine, on and updated; the one line in `.env`; and a copy
-of the vault key.
+Three things are now yours to keep: the machine, on and updated; the home folder; and a backup off
+this machine, made with `postern backup`.
 
 ## Next
 
