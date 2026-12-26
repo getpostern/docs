@@ -1,6 +1,6 @@
 ---
 title: "Which computers can reach Postern"
-description: "The two ports Postern opens, the one line in docker-compose.yml that protects them, what guards each route group, the one route the internet may reach, and what Postern connects out to."
+description: "The two ports Postern opens, the address that protects them, what guards each route group, the one route the internet may reach, and what Postern connects out to."
 ---
 
 <Info>
@@ -11,8 +11,10 @@ description: "The two ports Postern opens, the one line in docker-compose.yml th
     the internet, can.
   - **The Console port has no password.** Which computers can reach it is the
     whole of its protection.
-  - **The protection is one line in `docker-compose.yml`.** Both `ports:` lines
-    for the `app` service must begin `127.0.0.1:`.
+  - **The protection is the address Postern listens on.** Postern opens both
+    ports on `127.0.0.1`, and no setting widens that.
+  - **Every user account on this machine can reach the Console port.** Do not run
+    Postern on a machine whose other users you do not trust.
   - **One route is meant to be reachable from outside.** The push-ingest route,
     and it carries its own secret.
   - **Postern also connects out to addresses that agents name.** Those calls carry
@@ -26,14 +28,12 @@ description: "The two ports Postern opens, the one line in docker-compose.yml th
 |---|---|---|---|
 | 8787 — the Console port | the Console, the admin routes, the OAuth and Plaid routes, the audit read, the export, erase | this computer only | its address, and nothing else |
 | 8788 — the agent port | the tools and the event methods an agent calls over MCP | this computer only, until you turn on remote access | an agent key on every call |
-| Postgres | your synced rows | Postern only | it is not opened at all |
+| Postgres | your synced rows | your user only | it is not opened at all: it has only a socket in the home folder |
 
-The database gets no port in the compose file Postern ships. Only Postern reaches
-it, over the private network Docker Compose creates. A port there would buy you
-`psql -h localhost` and cost you a listener that holds every row Postern has
-cached. If you need one to inspect the data, add it temporarily and keep it on
-this computer: `ports: ["127.0.0.1:5432:5432"]`. Postern serves the Console, the
-Console's backend and the agent port from one address.
+The database that Postern starts gets no port at all, not even on `127.0.0.1`.
+It has only a socket in the home folder, which only your user can open.
+Postern serves the Console, the Console's backend and the agent port from one
+address.
 
 ## The Console has no authentication
 
@@ -41,26 +41,25 @@ Port 8787 serves the Console and the admin routes together. Three of those route
 matter most: onboarding, credential paste, and the route that creates an agent
 key. The group carries no key, no password and no session.
 
-The `ports:` line in `docker-compose.yml` is what protects it. Open that file in
-the folder you unpacked, find the `app` service, and look under `ports:`. Both
-lines must begin `127.0.0.1:`.
+The address Postern listens on is what protects it. Nothing stands between the
+port and the network: Postern can be reached at the address it listens on, and
+nowhere else. Postern opens the Console port and the agent port on
+`127.0.0.1`. `settings.env` refuses `REST_HOST` and `MCP_HTTP_HOST`, so no setting
+widens that.
 
 <Warning>
-  Never drop the `127.0.0.1:` prefix, and never put a tunnel service in front of
-  that port. Without the prefix the port answers on every network interface. On
-  Linux, Docker's rules sit ahead of most host firewall rules, so `ufw deny 8787`
-  does not close it again. No supported configuration makes that port safe on a
-  network.
+  Never put a tunnel service in front of that port. No supported configuration
+  makes that port safe on a network.
 </Warning>
 
-```yaml
-ports:
-  - "127.0.0.1:${REST_PORT:-8787}:${REST_PORT:-8787}"   # correct — this computer only
-  - "${REST_PORT:-8787}:${REST_PORT:-8787}"             # WRONG — your whole network
-```
+Every user account on this machine can reach a port on `127.0.0.1`, not only
+yours. Only your user can read the home folder and reach the database, but
+another account can use the Console and its admin routes, create an agent key,
+and read through it. Do not run Postern on a machine whose other users you do not
+trust.
 
 A `Host` check sits in front of those routes: `localhost`, `127.0.0.1`, `::1`,
-plus anything you add to `REST_ALLOWED_HOSTS` in `.env`. It checks the address
+plus anything you add to `REST_ALLOWED_HOSTS` in `settings.env`. It checks the address
 your browser used, and it stops a malicious web page that tries to reach Postern
 through your own browser.
 
@@ -71,10 +70,13 @@ no credential, and the key comes back in the answer. `REST_ALLOWED_HOSTS` only
 widens which `Host` values Postern accepts, so it cannot make the port safe. Add a
 tailnet name to it and every admin route opens to every device on your tailnet.
 
-To reach the Console from another computer, leave the `ports:` line alone. Put
-something that authenticates in front of it. It has to land on this computer: an
-SSH tunnel, `tailscale serve`, or a reverse proxy that authenticates first.
-[Set up remote access](/start/remote-access) is the procedure for each.
+To reach the Console from another computer, leave the address alone. Put
+something that authenticates in front of it, and have it land on this computer:
+an SSH tunnel, or a reverse proxy of your own that authenticates first, passes on
+the original `Host` header with its port, and has its name in
+`REST_ALLOWED_HOSTS`. `tailscale serve` does not reach the
+Console: it passes on the tailnet name, which the `Host` check refuses.
+[Set up remote access](/start/remote-access) has the SSH tunnel.
 
 A tunnel does not move the Console. Your browser connects to your own computer.
 SSH carries that connection to the machine Postern runs on, and it arrives from
@@ -88,7 +90,7 @@ Postern protects each one differently.
 |---|---|
 | the admin, OAuth and Plaid routes | nothing but the address |
 | the REST read mirror | an agent key on every request |
-| `/healthz` | nothing, deliberately, so a container check can reach it — it returns only a status |
+| `/healthz` | nothing, deliberately, so `postern status` and other checks can reach it. It returns only a status |
 | `/api/export` | nothing but the address. The bundle is the whole store, and no agent's grant narrows it, so its reachability is the only thing that bounds it |
 | `POST /api/ingest/:connectionId` | a per-connection secret, described below |
 
@@ -102,8 +104,7 @@ Postern checks the key on every request. On an older revision, Postern refuses a
 missing, unknown or revoked key at the handshake, before any tool exists to call.
 
 Port 8788 is opened to this computer only. To let an agent reach it from
-elsewhere, go to Console → **Settings** → **Remote access**. Do not edit the
-`ports:` line.
+elsewhere, go to Console → **Settings** → **Remote access**.
 
 A grant is the sector list attached to one agent's key. A sector is one area of
 your life: finance, mail, calendar, contacts, health, home. It is the smallest
@@ -135,10 +136,10 @@ Postern has exactly one rate limiter and it is not here. It sits on the OAuth
 bridge's own routes — registration, authorize, token — at 120 requests a minute.
 Postern sized it for availability, not for defence.
 
-Behind a Tailscale Funnel there is no client address to count against. The tunnel
-lands locally and Docker rewrites every connection to one source, so a per-caller
-limit becomes one global limit for the whole internet. `MCP_TRUSTED_PROXIES` in
-`.env` changes that only when you run your own proxy in front, and only when that
+Behind a Tailscale Funnel there is no client address to count against. Tailscale
+hands every request on from this machine itself, so a per-caller limit becomes one
+global limit for the whole internet. `MCP_TRUSTED_PROXIES` in `settings.env`
+changes that only when you run your own proxy in front, and only when that
 proxy supplies a real client address. Leave it unset otherwise.
 
 The cost is narrow: a stranger who finds your address can disrupt connection
@@ -221,8 +222,8 @@ on your network it calls.
   multicast and reserved addresses. No setting lifts this. Postern's own admin routes
   trust loopback, and this rule keeps a signed call away from them.
 - **Your home network counts as private.** An address on any network that the machine
-  Postern runs on belongs to counts as private, even when it looks public. Inside a
-  container, Postern knows only the container's own networks.
+  Postern runs on belongs to counts as private, even when it looks public. On the
+  Docker install, Postern knows only the container's own networks.
 - **A private callback origin is off until you list it.** In the Console's
   **Settings**, you can list exact `https://host:port` origins that may be on a
   private network. That is for an agent on your own network with its own `https`
@@ -279,8 +280,8 @@ and an address that stays live until you turn it off.
 
 ## Confirm it works
 
-- Both `ports:` lines for the `app` service in `docker-compose.yml` begin
-  `127.0.0.1:`.
+- `settings.env` holds no `REST_HOST` or `MCP_HTTP_HOST` line. Postern refuses to
+  start with either.
 - On the machine Postern runs on,
   `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/healthz` prints
   `200`.
@@ -294,7 +295,7 @@ and an address that stays live until you turn it off.
 | What you see | What to do |
 |---|---|
 | A push to `/api/ingest/…` returns `401` and `{"error":"unauthorized"}` | Every cause answers the same way, so check all four: wrong secret, wrong connection id, paused connection, no secret set. Press **Rotate secret** on the connection and re-enter the new secret on the device. |
-| The Console answers from another computer on your network | A `ports:` line has lost its `127.0.0.1:` prefix. Put it back and run `docker compose up -d app`. A host firewall rule will not close it for you. |
+| The Console answers from another computer on your network | Postern opens its ports on `127.0.0.1` only, so something forwards that port: a proxy, a tunnel service, or a Docker install whose `ports:` line lost its `127.0.0.1:` prefix. Remove the forward. |
 | A hosted agent reports it could not connect, and nothing appears in your record | The funnel is on 8443 or 10000. A hosted agent connects out on 443 only. |
 
 ## What you have now
