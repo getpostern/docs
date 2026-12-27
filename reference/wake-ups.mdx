@@ -45,14 +45,19 @@ Each row is one saved request or one open stream.
 | **Last** | `matched <time>` or `no match yet`. Then, for a saved request, `delivered <time>` or `nothing delivered yet`; for an open stream, `woken <time>` or `no wake-up sent yet`. |
 | **State** | A saved request: a word only when it needs your eye, then `ends <time> unless renewed`. An open stream: `opened <time>` and `ends <time> at the latest`. |
 
-A healthy saved request has no state word, only its times. Three words mark a request that
+A healthy saved request has no state word, only its times. Four words mark a request that
 needs your eye:
 
 | State | What it means | The line under it |
 |---|---|---|
 | **Failing** | Signed calls to the address fail. Postern tries them again later. | why, and since when, then `tried again later` |
+| **Not allowed** | Postern's own address rules refuse the address, so Postern does not call it. The agent is not told why. Only you see it here. | why, and since when, then what to do |
 | **Suspended** | Every call failed for 24 hours. Postern sends nothing until the agent renews the request. | why, and since when, then `until the agent renews it` |
 | **Paused** | You paused it. | `by you, <time>` |
+
+**Not allowed** comes before **Suspended**: a suspended request that Postern's rules refuse
+reads **Not allowed**. If you paused such a request, it reads **Paused**, with
+`by you, <time> · also not allowed: <what to do>` under it.
 
 The reason for **Failing** and **Suspended** is one of these:
 
@@ -62,6 +67,24 @@ The reason for **Failing** and **Suspended** is one of these:
 - `the receiver refused the call (4xx)`
 - `the receiver failed (5xx)`
 - `the address did not confirm`
+
+The reason for **Not allowed** is one of these two, each with what to do:
+
+| Reason | What to do |
+|---|---|
+| `its address is private and not on your list` | `list its origin in Settings to allow it` |
+| `Postern never calls its address` | `the agent must give another address` |
+
+An agent's first request can be refused before Postern saves anything. Then there is no row.
+Under the list, **Not allowed** shows one line for each such request. It starts
+`<agent> asked to be told at <origin>, <time>.` and goes on with one of these:
+
+- `Its address is private and not on your list. To allow it, list it in Settings.`
+- `Postern never calls that address. The agent must give another one.`
+- `It is on your list now: the agent can ask again.`
+
+Postern keeps the newest three for each key, one for each origin. A line goes away when the
+agent saves a request at that origin, or after a week.
 
 ## Pause, resume, remove, end
 
@@ -112,27 +135,54 @@ Take away one of several sectors and a request that named them narrows. Take awa
 and the request ends. [Revoking, rotating, and
 removing](/reference/agent-keys#revoking-rotating-and-removing)
 
-## Let Postern call an agent on your own network
+## Let Postern call an agent on your own network or on this machine
 
-Postern calls only public `https` addresses. An agent on your own network that has its own
-`https` name needs its origin listed first. That origin is a private callback origin.
+Postern calls only public `https` addresses. An agent on your own network, or on the machine
+Postern runs on, needs its own `https` name, and its origin listed first. That origin is a
+private callback origin.
 
 1. In the Console, click **Settings**. Find **Private callback origins**. Beside the heading it
    reads `off until you list one`.
 2. Click **Add an origin**. The section opens with `Let your gate wake an agent at home: list its
-   https origin. Never allowed: plain http, loopback, this gateway’s own addresses, link-local or
-   cloud metadata.`
+   https origin. Never allowed: plain http, loopback, link-local or cloud metadata.` **Why?**
+   at its end opens a note about an origin on this computer.
 3. Type the exact origin into **Origin**: `https://`, the machine name, and its port if it is
    not 443. Nothing after it. The field shows `https://hooks.example.com:8443` as an example.
-4. Click **Add**. The Console says `Added. Your gate may now call <origin> on your own network.`
-   Beside the heading it then reads `on for the origins below`.
+4. Click **Add**. The Console says `Added. Your gate may now call <origin>.` Beside the heading
+   it then reads `on for the origins below`.
 
 Postern itself checks each origin. When it refuses one, the Console shows Postern's reason
 under the field. To take an origin back, press **Remove** on its row. The Console says
 `Removed. Calls to <origin> stop from the next one.`
 
-Listed or not, Postern never calls plain `http`, loopback, the addresses of the machine Postern
-runs on, or link-local and cloud metadata addresses. [Calls to addresses that agents
+Once you list an origin, a saved request at it whose calls Postern's rules all refused is told
+at once, and a suspension of it is lifted. Postern judges such requests again each time it
+starts, too. You do not have to wait, and the agent does not have to ask again.
+
+### An agent on the machine Postern runs on
+
+`localhost` and `127.0.0.1` do not work: Postern refuses them on the list and never calls them.
+Give the agent an `https` name that leads to a network address of the machine, such as the name
+your VPN or your tunnel gives it, or a name of your own on your home network. Then list that
+origin as above.
+
+When the origin is the machine Postern runs on, the Console stores nothing yet. It asks first:
+`<origin> is this computer (<address>). Any agent with a key can then have it called, at any
+path. Never list an origin that leads back to Postern itself.` Press **List it** to add the
+origin, or **Cancel** to leave the list as it was.
+
+<Warning>
+  Once you list it, any agent with a key can make Postern call that origin, at any path. Do not
+  list a name that also serves Postern, such as a tunnel that sends `/` to the Console.
+</Warning>
+
+In the list, an origin that is the machine Postern runs on carries the line
+`This computer (<address>): any agent with a key can have it called, at any path.` The Console
+checks this each time it shows the list. A name that only later leads to this machine gets the
+line too, and Postern calls it with no new question.
+
+Listed or not, Postern never calls plain `http`, loopback, link-local or cloud metadata
+addresses, or a port where Postern itself listens. [Calls to addresses that agents
 name](/reference/ports#calls-to-addresses-that-agents-name)
 
 ## Confirm it works
@@ -151,7 +201,9 @@ name](/reference/ports#calls-to-addresses-that-agents-name)
 | What you see | What to do |
 |---|---|
 | A row reads **Failing** | Postern's signed calls to the address fail. The line under it says why. Fix the receiver. Postern tries again later on its own. |
-| A row reads **Suspended** | Every call failed for 24 hours. Fix the receiver, then have the agent renew its request. **Resume** alone does not lift a suspension. |
+| A row reads **Not allowed** | Postern's own rules refuse the address, and the line under it says what to do. For `list its origin in Settings to allow it`, [list the origin](#let-postern-call-an-agent-on-your-own-network-or-on-this-machine): Postern then tells the request at once. For `the agent must give another address`, have the agent ask again with another address. |
+| A row reads **Suspended** | Every call failed for 24 hours. Fix the receiver, then have the agent renew its request. **Resume** alone does not lift a suspension. A request whose calls Postern's own rules all refused is tried again by itself, when you list its origin and when Postern starts. |
+| **Not allowed** under the list, with `<agent> asked to be told at <origin>` | Postern refused the agent's first request and saved nothing. Do what the line says, then have the agent ask again. |
 | `the address did not confirm` | The receiver did not answer Postern's challenge. Check the receiver, then have the agent ask again. |
 | The agent is still told after a **Remove** | It asked again, or it asks on a timer. Revoke its key, or take the sector away. |
 | An agent's stream is not in the list | Another Postern process holds it, or it runs over stdio. Revoke the key to end it within 5 seconds, or close the agent. |

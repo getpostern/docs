@@ -146,6 +146,7 @@ restarts the connection within a minute.
 | What you see | What to do |
 |---|---|
 | **Unreachable**, `can't reach source — retrying` | Nothing answered there. Paste the numeric address with `http://` in front — never a `.local` name, `localhost` or `127.0.0.1` — and press **Reconnect Home Assistant**. |
+| On a Mac, **Unreachable** after you log in, though Home Assistant answers after `postern start` in a terminal | On macOS 15 and later, macOS can keep a Postern that starts at login off your home network: [allow it under Local Network](/start/install#start-at-login). |
 | **Error**, `auth failed: invalid token` | [Create a new token in Home Assistant](#token), paste it on the same card, and press **Reconnect Home Assistant**. Take the same path if you lost the token before it reached the Console. |
 | The connection sits at **Awaiting first push**; or an agent granted `home` lists no actions; or an action returns `home assistant: no live connection for this connection id — nothing was dispatched` | The live connection is not up, and Postern sent nothing to your house. Correct the address as in row 1 — the Console accepts a wrong address of the right shape. |
 | An action returns `admin/system service not permitted (device/entity control only)` | Postern never runs admin or system services. There is nothing to change here. Run that one in Home Assistant yourself. |

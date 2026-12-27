@@ -161,6 +161,14 @@ An agent that follows changes with `get_changes` is told that its position is no
 gave (`status: reset`). It reads the current state again and goes on from the new position. This is
 expected.
 
+<Note>
+  **An agent on this same machine that Postern tells by calling its address** needs Postern 0.3.1
+  or later after the move. 0.3.0 refused every address of the machine it runs on, so such an agent
+  was never told. `postern version` shows which one you have. With 0.3.1 or later, a private
+  callback origin that you listed in the Docker install keeps working, with no new step.
+  [An agent on the machine Postern runs on](/reference/wake-ups#an-agent-on-the-machine-postern-runs-on)
+</Note>
+
 </Step>
 
 <Step title="Remove the old containers" titleSize="h2" id="down">
@@ -192,6 +200,19 @@ this machine, somewhere private.
 | **Moves in the backup file** | Your data, your stored credentials, your agent keys and grants, your agents' wake-up requests, the public address you set in the Console, and the vault key. |
 | **Moves by hand** | Every line of `.env` that `settings.env` accepts. [Step 6](#settings). |
 | **Does not move** | `POSTGRES_*` and `POSTERN_VERSION`, which the npm install does not use. The acknowledgement of the vault key: acknowledge it again in **Settings** → **Vault key**. An agent's position in the changes, which starts again. |
+
+**`contains` folds case by other rules after the move.** In a query, `contains` matches text
+without regard to case. The database of the Docker install folded case by the rules of its
+system's C library. The database that the npm install brings uses Unicode's rules, the same on
+every Mac and Linux machine. For most text the two agree, but a few letters differ:
+
+- `contains: "istanbul"` finds "İstanbul", with a dotted capital İ, on the Docker install, and
+  does not find it on the npm install.
+- `contains: "σ"` finds "ΟΔΟΣ", a word that ends in a capital Σ, on the Docker install, and does
+  not find it on the npm install, where that Σ folds to the final form ς.
+
+This comes from the database, not from your data: nothing is lost in the move. If an agent
+searches names in Turkish or in Greek, it can search for both forms.
 
 ## Confirm it works
 

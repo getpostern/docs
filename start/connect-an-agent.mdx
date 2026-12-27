@@ -113,7 +113,7 @@ Use the address the Console prints, not the one above. Your port may differ.
   Where the address should be, the Console prints a sentence instead. Which sentence
   tells you what to do.
 
-  `This gate serves no MCP endpoint. Set MCP_HTTP_PORT on the box and restart it.`
+  `This gate serves no MCP endpoint. Set MCP_HTTP_PORT on this computer and restart Postern.`
   The screen after you create a key prints only the first sentence. Open `settings.env` in the
   home folder, `~/.postern/settings.env`. Add or fix the line `MCP_HTTP_PORT=8788`. Save it. Run
   `postern restart`.
@@ -269,7 +269,7 @@ machine. [Connect ChatGPT](/connect/chatgpt) walks it end to end.
 | What you see | What to do |
 |---|---|
 | Your agent lists no Postern tools after the restart | Check three things. You pasted the whole block, from the first `{` to the last `}`. You deleted the angle brackets around `<your-agent-key>`. You quit the agent and started it again, rather than reload a window. [Put the key into your agent and restart it](#paste-and-restart). |
-| `This gate serves no MCP endpoint. Set MCP_HTTP_PORT on the box and restart it.` | Open `settings.env` in the home folder. Add or fix the line `MCP_HTTP_PORT=8788`. Save it. Run `postern restart`. [Copy the config block](#connect-config). |
+| `This gate serves no MCP endpoint. Set MCP_HTTP_PORT on this computer and restart Postern.` | Open `settings.env` in the home folder. Add or fix the line `MCP_HTTP_PORT=8788`. Save it. Run `postern restart`. [Copy the config block](#connect-config). |
 | The agent connects, and every read comes back denied | That key opens no sectors. Console → **Agents & keys** → the agent's name → tap a sector under **Grants**. The key does not change; the agent's session ends there, so connect it again. [Check what your key opens](#agent-key). |
 | The agent answers empty, and Console → **The ledger** shows no new row | Nothing reached Postern. An agent can describe a call it never made, so trust the record over the answer. A key that arrived and that Postern refused writes a row of its own: no name under **Who**, `initialize` under **Tool**, and nothing under **Sector** — so leave the **Sector** filter off to see it. Check the address and the key, then try once more. |
 | claude.ai says `Couldn't connect to the server. Check that the URL points to a valid MCP server.`, or `Couldn't reach Postern. You can check the server URL and verify the server is running.` | claude.ai could not reach you. Both are about the address, and the usual cause is a port other than 443. Fix the address, wait five minutes, then try once. [Publish an address](#hosted). |

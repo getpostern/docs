@@ -78,11 +78,19 @@ system. Run the install as an administrator, with `sudo npm install -g postern`.
 database. That takes a few seconds, and the command says how long each step should take while it
 runs.
 
-The command ends by printing three things:
+The command prints three things:
 
 - the Console address, `http://localhost:8787`;
 - the agent address, `http://127.0.0.1:8788/mcp`;
 - the home folder, which is `~/.postern` unless you chose another.
+
+Last, it says what brings Postern back after a crash or a restart of the computer. Until you
+turn on [Start at login](#start-at-login), it prints:
+
+```text
+Nothing starts it again after a crash or a restart of this computer.
+To start it at login and after a crash: postern autostart on
+```
 
 If Postern already runs, `postern start` prints its status and changes nothing.
 
@@ -225,7 +233,7 @@ can be damaged.
 | `pg/password` | the database's password, made at random on the first start |
 | `run/` | the database's socket, and the lock that keeps a second Postern off this folder |
 | `runtime/` | on Linux, the library links that the database programs need |
-| `logs/` | Postern's output |
+| `logs/` | Postern's output, and the database's. A file past 10 MB is cut back to its last 10 MB, kept as one older copy (`.1`), at each start and at a check every ten minutes |
 | `backups/` | the backups that `postern backup` writes |
 
 Postern makes the folder so that no other user on the machine can read the files or reach the
@@ -247,8 +255,9 @@ secret until you add one, and only your user can read it. A start by hand and a 
 the same file. A variable that you export in your shell changes nothing.
 
 From your shell, Postern keeps only what a program needs to run: `PATH`, `HOME`, the user name, the
-language and time zone, and the temporary folder. `postern run` refuses to run with `NODE_OPTIONS`
-set. A proxy for the calls to providers is not supported.
+language, and the temporary folder. Postern runs on UTC, whatever time zone your shell or your
+computer sets. `postern run` refuses to run with `NODE_OPTIONS` set. A proxy for the calls to
+providers is not supported.
 
 Postern refuses these names in `settings.env`:
 
@@ -296,10 +305,25 @@ installed copy. From an `npx` copy it refuses.
   administrator, it prints the one line to run: `sudo loginctl enable-linger <your user name>`.
   Without it, Postern stops when you log out. On a Linux without systemd, `autostart` refuses.
 
+<Note>
+  **On macOS 15 and later, allow Postern on your local network.** A Postern that starts at login
+  may not reach devices on your home network until you allow it once, and macOS may not ask. You
+  see it like this: a source on your home network, such as Home Assistant, is unreachable after
+  you log in, and it works after you run `postern start` in a terminal. To allow it, open
+  **System Settings** → **Privacy & Security** → **Local Network** and turn on every entry named
+  `node`. There can be one for each Node version that asked. After an upgrade of Node, the new
+  version can be off, so check the list again.
+</Note>
+
+The login entry restarts only a Postern that it started itself. A `postern start` or a
+`postern restart` that you run by hand is not one, and `postern start` says so when it ends:
+`It starts again when you log in. This start was made by hand, so until then nothing restarts it after a crash.`
+
 An update with `npm install -g postern@latest` keeps the login entry working, and so does a Node
 update by Homebrew. A switch of Node version under a version manager breaks it, and
-`postern status` then reports the login entry as `broken`. Run `postern autostart on` again. It
-writes the entry anew.
+`postern status` then reports the login entry as `broken`. `postern start` then prints
+`Its login entry is broken, so nothing starts it at login or after a crash. Make it again: postern autostart on`.
+Run `postern autostart on` again. It writes the entry anew.
 
 ## Update Postern
 
@@ -314,6 +338,23 @@ The new version changes the database by itself when it starts. You run nothing b
 your credentials and your agent keys stay, and a login entry keeps working. Until the restart,
 `postern status` shows the version that runs beside the one that is installed. The notes of each
 release say what changes for a running install.
+
+**If Postern starts at login on a Mac,** because you ran `postern autostart on`, use these
+commands instead:
+
+```bash
+npm install -g postern@latest
+postern stop
+postern autostart on
+```
+
+`postern autostart on` writes the new login entry and starts Postern from it. After a plain
+`postern restart`, Postern runs, but as a start by hand: nothing restarts it after a crash until
+you log in again. `postern start` says so when it ends.
+
+On Linux, `postern autostart on` does not start Postern at once, so those commands would leave
+it stopped until the next login or boot. Use `postern restart` there. Postern then runs as a
+start by hand, and `postern start` says so when it ends.
 
 ## Remove Postern
 
@@ -389,6 +430,7 @@ ls ~/.postern
 | The browser shows a not-found page while `curl -s localhost:8787/healthz` still answers `{"status":"ok"}` | Postern runs, and its Console files are not where it looked. Its log in the `logs` folder names the folder it tried. Set `PCI_CONSOLE_DIR` in `settings.env` to the right folder. |
 | Postern stops when you log out of a Linux server | Linger is off. Run the administrator line that `postern autostart on` printed. |
 | Postern did not start at login | `postern status` says why the start at login was refused. |
+| On a Mac, a source on your home network, such as Home Assistant, is unreachable after you log in, and works after `postern start` in a terminal | macOS keeps Postern off your home network. Open **System Settings** → **Privacy & Security** → **Local Network** and turn on every entry named `node`. [Start at login](#start-at-login) |
 | The log prints `VAULT KEY IS NOT BACKED UP` at every start | That is the reminder, not a fault. [Step 2](#start) has the two ways to stop it. |
 
 ## What you have now

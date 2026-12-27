@@ -217,17 +217,25 @@ on your network it calls.
   or special.
   It then connects to those same addresses, so a name that changes in between
   cannot slip past the check.
-- **Never these addresses.** Postern never calls loopback, the addresses of the
-  machine Postern runs on, link-local or cloud metadata addresses, or unspecified,
-  multicast and reserved addresses. No setting lifts this. Postern's own admin routes
-  trust loopback, and this rule keeps a signed call away from them.
+- **Never these addresses.** Postern never calls loopback, link-local or cloud
+  metadata addresses, or unspecified, multicast and reserved addresses. No setting
+  lifts this. Postern's own admin routes trust loopback, and this rule keeps a signed
+  call away from them.
+- **The machine Postern runs on counts as private.** A network address of that
+  machine that is not loopback, such as its address on your home network or on your
+  VPN, is called only for an origin you list. A port where Postern itself listens is
+  never called. Each signed call carries a mark that Postern's own ports refuse, so a
+  proxy on this machine that forwards a listed origin to Postern gets a refusal.
+  Never list an origin that leads back to Postern itself.
 - **Your home network counts as private.** An address on any network that the machine
   Postern runs on belongs to counts as private, even when it looks public. On the
   Docker install, Postern knows only the container's own networks.
 - **A private callback origin is off until you list it.** In the Console's
   **Settings**, you can list exact `https://host:port` origins that may be on a
-  private network. That is for an agent on your own network with its own `https`
-  name. Plain `http` and every address in the line above stay refused, listed or not.
+  private network. That is for an agent on your own network, or on the machine
+  Postern runs on, with its own `https` name. An origin that is the machine Postern
+  runs on is stored only after the Console has said so and you confirmed it. Plain
+  `http` and every address in the "never" line above stay refused, listed or not.
 - **Nothing goes out before the address agrees.** Postern first sends a signed
   challenge. It saves the request only if the address answers it.
 - **Each key has its own budget.** A key gets 10 checks of a new address a minute,

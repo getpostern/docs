@@ -494,7 +494,10 @@ Postern follows no redirect, and it reads at most 4 KiB of your answer. One sign
 A wake-up that Postern gave up on is not lost. The position stays, so a later wake-up covers
 the same changes again. After each round it gives up, Postern waits longer before the next
 one, up to an hour. After a day of failures, Postern suspends the request. A renewal resumes it, once the address answers
-the challenge again.
+the challenge again. A request whose signed calls Postern's own rules all refused was never
+called. Postern judges it again when the owner lists its origin, and when Postern starts. If
+the address may be called then, the request resumes by itself, and the agent sees only that its
+address began to answer.
 
 A wake-up can come twice, with the same `webhook-id`. Drop the second one, or keep your own
 position and read each change once.
@@ -505,7 +508,8 @@ Call `events/subscribe` again with the same `name`, `arguments` and `delivery.ur
 `refreshBefore`. That renews the request, and the secret in that call signs from then on.
 
 The answer to a renewal carries `deliveryStatus`. `lastError` is one of six categories, never
-a status code, a message or an address.
+a status code, a message or an address. A signed call that Postern's rules refuse reads
+`connection_refused`, as a closed port does.
 
 ### When a saved request ends
 
@@ -553,9 +557,10 @@ saved request, and end an open stream, in the Console.
   callback address there is no such sign, so ask on a timer now and then.
 - **Wake-ups need MCP Events on revision `2026-07-28`.** Every client can call
   `get_changes`. Check your own client's documentation for MCP Events.
-- **Callback addresses are `https` and public.** Postern calls a private address only for a
-  private callback origin the owner lists. It never calls loopback, the addresses of the
-  machine Postern runs on, link-local or cloud metadata addresses.
+- **Callback addresses are `https` and public.** Postern calls a private address, or a
+  network address of the machine Postern runs on, only for a private callback origin the
+  owner lists. It never calls loopback, link-local or cloud metadata addresses, or a port
+  where Postern itself listens.
   [Calls to addresses that agents name](/reference/ports#calls-to-addresses-that-agents-name).
 
 No key ever spends the budget of another key. The totals in the last column are shared.
